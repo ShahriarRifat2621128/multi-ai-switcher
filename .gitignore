@@ -1,0 +1,35 @@
+# Dependencies / build output
+node_modules/
+electron/dist/
+dist/
+_site/
+
+# Android / Gradle
+.gradle/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/
+*.apk
+*.aab
+
+# Logs / OS / editor
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Secrets — never commit these
+.env
+.env.*
+*.keystore
+*.jks
+keystore.properties
+
+# Generated-media metadata (signed URLs) — never commit
+assets/media-generation-*.json

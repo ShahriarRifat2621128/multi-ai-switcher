@@ -1,0 +1,99 @@
+{
+  "author": "ShahriarRifat2621128",
+  "build": {
+    "appId": "com.shahriarrifat.multiaiswitcher",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "package.json"
+    ],
+    "icon": "build/icon.png",
+    "linux": {
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "synopsis": "Safe profile switcher for your own AI accounts",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "tar.gz"
+        }
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "arch": [
+            "x64",
+            "arm64"
+          ],
+          "target": "dmg"
+        },
+        {
+          "arch": [
+            "x64",
+            "arm64"
+          ],
+          "target": "zip"
+        }
+      ]
+    },
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "oneClick": false
+    },
+    "productName": "MultiAISwitcher",
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "zip"
+        }
+      ]
+    }
+  },
+  "description": "Switch between your own Muse, ChatGPT, Claude and Gemini accounts in isolated profiles \u2014 no passwords in the app, official login pages only.",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "homepage": "https://github.com/ShahriarRifat2621128/multi-ai-switcher",
+  "license": "MIT",
+  "main": "main.js",
+  "name": "multi-ai-switcher",
+  "scripts": {
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  },
+  "version": "1.3.0"
+}

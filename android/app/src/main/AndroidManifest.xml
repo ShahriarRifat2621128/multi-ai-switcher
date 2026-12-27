@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.AppCompat.NoActionBar"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false">
+        <!-- singleTop so home-screen shortcuts/widget taps reuse this
+             instance (onNewIntent) instead of stacking copies. -->
+        <activity android:name=".MainActivity" android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Static app shortcuts (vault, prompt library); dynamic
+                 top-profile shortcuts are added by AppShortcuts. -->
+            <meta-data android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+        <!-- Widget setup: favorites/recent/exact profiles per widget.
+             Exported because the launcher launches it on placement. -->
+        <activity android:name=".WidgetConfigActivity" android:exported="true"
+            android:label="@string/widget_config_title"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- Home-screen widget: favorite/recent profiles, one tap to open. -->
+        <receiver android:name=".ProfilesWidgetProvider" android:exported="false"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_profiles_info" />
+        </receiver>
+        <!-- One process slot per profile: WebView data directory suffix can only
+             be set once per process, so each profile runs in its own process
+             with its own isolated cookies/session storage. -->
+        <activity android:name=".ProfileActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p0" />
+        <activity android:name=".ProfileActivity1" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p1" />
+        <activity android:name=".ProfileActivity2" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p2" />
+        <activity android:name=".ProfileActivity3" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p3" />
+        <activity android:name=".ProfileActivity4" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p4" />
+        <activity android:name=".ProfileActivity5" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p5" />
+        <activity android:name=".ProfileActivity6" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p6" />
+        <activity android:name=".ProfileActivity7" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:process=":p7" />
+    </application>
+</manifest>

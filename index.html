@@ -1,0 +1,2819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="color-scheme" content="dark">
+<meta name="application-name" content="Multi AI Switcher">
+<meta name="app-version" content="1.3.0">
+<title>Multi AI Switcher v1.3.0 — Safe Profile Switcher</title>
+<style>
+  /* Matte black theme: flat #0B0B0B, charcoal cards, white text, soft-green accent (changeable in Settings). */
+  :root{color-scheme:dark;--bg:#0b0b0b;--card:#1a1a1a;--card2:#222222;--ink:#f5f5f2;--muted:#c9c9c1;--line:#2e2e2e;--accent:#7fc7a5;--on-accent:#0b0b0b;--danger:#f2a3a3;--pad:18px;--gap:14px}
+  body[data-density="compact"]{--pad:12px;--gap:9px}
+  *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:28px 20px 8px;max-width:880px;margin:auto}
+  h1{margin:0;font-size:30px;letter-spacing:-.5px}.sub{color:var(--muted);margin:8px 0 0;line-height:1.5}
+  .shield{display:inline-flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;margin-top:14px}
+  main{max-width:880px;margin:auto;padding:18px 20px 48px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 16px}
+  .toolbar .grow{flex:1 1 220px}.toolbar label{margin-top:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--gap)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--pad);transition:transform .18s,box-shadow .18s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  .card.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:19px;color:#fff;margin-bottom:12px}
+  .card h3{margin:0 0 4px;font-size:17px}.svc{color:var(--muted);font-size:13px;line-height:1.5}
+  .active-badge{color:var(--accent);font-weight:700;font-size:13px}
+  .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center}
+  button{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:11px;padding:9px 14px;min-height:42px;font-size:14px;cursor:pointer;font:inherit}
+  button:hover{border-color:var(--muted)}button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+  button.danger{color:var(--danger)}button.small{padding:6px 10px;font-size:13px}
+  .add{border:1.5px dashed var(--line);background:transparent;display:grid;place-items:center;min-height:168px;font-size:15px;color:var(--muted);width:100%}
+  .empty{border:1.5px dashed var(--line);border-radius:18px;padding:34px 22px;text-align:center;color:var(--muted);line-height:1.6;grid-column:1/-1}
+  .empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:22px;line-height:1.6}
+  section h2{margin:0 0 10px;font-size:19px}ul{margin:8px 0;padding-left:20px}li{margin:6px 0}
+  .ok{color:var(--accent);font-weight:600}.no{color:var(--danger);font-weight:600}
+  dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:22px;max-width:420px;width:92%;max-height:88vh;overflow:auto}
+  dialog::backdrop{background:rgba(0,0,0,.72)}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;background:#111111;color:var(--ink);font-size:15px;font:inherit}
+  input::placeholder,textarea::placeholder{color:#bcbcb2}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 5px rgba(0,0,0,.85)}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+  footer{max-width:880px;margin:auto;padding:0 20px 36px;color:var(--muted);font-size:13px;line-height:1.6}
+  .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+  .hamburger{font-size:24px;line-height:1;padding:8px 13px;border-radius:12px}
+  .topbar b{font-size:17px}.topbar .active-name{color:var(--muted);font-size:13px;margin-left:auto;text-align:right}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;left:0;bottom:0;width:min(320px,86vw);z-index:50;background:var(--card);border-right:1px solid var(--line);padding:22px 18px;transform:translateX(-105%);visibility:hidden;transition:transform .3s cubic-bezier(.22,1,.36,1),visibility 0s linear .3s;overflow:auto;box-shadow:18px 0 42px rgba(0,0,0,.6)}
+  .drawer.open{transform:translateX(0);visibility:visible;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+  .drawer h2{margin:2px 0 6px;font-size:22px}.drawer .note{margin:0 0 18px}
+  .drawer-profile{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:13px 12px;margin:0 0 8px;border-radius:14px}
+  .drawer-profile.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+  .drawer-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700}
+  .drawer-profile small{display:block;color:var(--muted);margin-top:2px}
+  .active-dot{margin-left:auto;color:var(--accent);font-weight:700;white-space:nowrap}
+  .drawer-link{width:100%;text-align:left;border:0;background:transparent;padding:13px 12px;font-size:16px;border-radius:12px}
+  .drawer-link:hover{background:var(--card2)}
+  .drawer hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+  .swatches{display:flex;gap:9px;flex-wrap:wrap;margin-top:6px}
+  .swatch{width:38px;height:38px;border-radius:12px;padding:0;border:2px solid transparent}
+  .swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+  .switch-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+  .switch-row input{width:auto;transform:scale(1.35);accent-color:var(--accent)}
+  kbd{background:#111;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+  .keys{width:100%;border-collapse:collapse}.keys td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}
+  .keys td:first-child{white-space:nowrap;width:110px}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:90;background:var(--card2);color:var(--ink);border:1px solid var(--accent);border-radius:13px;padding:12px 18px;max-width:92vw;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;place-items:center;padding:20px}
+  #lock.open{display:grid}
+  .lock-box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;max-width:360px;width:100%;text-align:center}
+  .lock-box input{text-align:center;letter-spacing:8px;font-size:22px}
+  .pin-input{-webkit-text-security:disc}
+  /* Wave A polish: motion, chips/tags, quick-switch, tour (transform/opacity only = cheap on phones) */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes toastIn{0%{opacity:0;transform:translate(-50%,18px) scale(.96)}60%{opacity:1;transform:translate(-50%,-3px) scale(1.01)}100%{opacity:1;transform:translate(-50%,0)}}
+  .card{animation:fadeUp .38s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*45ms)}
+  .card:active{transform:scale(.99)}
+  .drawer-profile{animation:fadeUp .32s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*40ms)}
+  dialog[open]{animation:popIn .26s cubic-bezier(.22,1,.36,1)}
+  dialog::backdrop{backdrop-filter:blur(3px)}
+  #toast.show{animation:toastIn .32s cubic-bezier(.22,1,.36,1)}
+  button{transition:border-color .15s,background .15s,transform .12s}button:active{transform:scale(.97)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 16px}
+  .chip{border-radius:999px;padding:7px 14px;font-size:13px}
+  .chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+  .chip .count{opacity:.75;font-size:12px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .tag{font-size:12px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px;padding:2px 9px}
+  .recent-wrap{margin:4px 0 18px}.recent-wrap h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  .recent-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+  .recent-btn{flex:0 0 auto;display:flex;align-items:center;gap:9px;border-radius:999px;padding:7px 16px 7px 8px;animation:fadeUp .35s both;animation-delay:calc(var(--i,0)*50ms)}
+  .recent-btn .drawer-avatar{width:32px;height:32px;flex-basis:32px;border-radius:50%;font-size:14px}
+  .recent-btn.active{border-color:var(--accent)}
+  .swatch{transition:transform .15s,box-shadow .15s;color:#0b0b0b;font-weight:800}
+  .swatch:hover{transform:scale(1.12)}
+  .accent-name{color:var(--muted);font-size:13px;margin-left:10px}
+  .tour-dots{display:flex;gap:7px;margin:18px 0 4px}
+  .tour-dot{width:9px;height:9px;border-radius:50%;background:var(--line);transition:background .2s,transform .2s}
+  .tour-dot.on{background:var(--accent);transform:scale(1.3)}
+  .tour-body{min-height:118px;animation:fadeUp .3s both}
+  .tour-body .tour-ico{font-size:34px;display:block;margin-bottom:8px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* Wave B: health, library, stats, global search, gestures, print */
+  :root{--font-scale:1}
+  body{font-size:calc(16px*var(--font-scale))}
+  .note{font-size:.84em}.svc{font-size:.84em}button{font-size:.92em}button.small{font-size:.82em}
+  input,select,textarea{font-size:1em}h1{font-size:1.9em}section h2{font-size:1.2em}
+  .card h3{font-size:1.06em}.drawer-link{font-size:1em}label{font-size:.82em}
+  body[data-density="compact"] section{padding:14px;margin-top:14px}
+  body[data-density="compact"] .stat{padding:12px}
+  body[data-density="compact"] .lib-card{padding:12px}
+  .skip-link{position:absolute;left:-999px;top:8px;z-index:120;background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:10px;font-weight:700}
+  .skip-link:focus{left:8px}
+  .edge-handle{position:fixed;left:0;top:46%;z-index:35;width:18px;height:74px;padding:0;border-radius:0 12px 12px 0;background:var(--card2);color:var(--accent);font-size:15px;opacity:.85}
+  .edge-handle:hover,.edge-handle:focus-visible{opacity:1;width:24px}
+  .health{display:flex;align-items:center;gap:7px;font-size:.82em;color:var(--muted);margin-top:10px;line-height:1.45}
+  .health .dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--muted)}
+  .health.fresh .dot{background:var(--accent)}
+  .health.ok .dot{background:#a8c686}
+  .health.due{color:#f0d49a}.health.due .dot{background:#e0b56a}
+  .health.stale{color:var(--danger);font-weight:600}.health.stale .dot{background:var(--danger);animation:pulseDot 1.6s ease-in-out infinite}
+  @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.75)}}
+  .reminder{border:1px solid #6e5a31;background:#211c12;border-radius:18px;padding:16px 18px;margin:0 0 18px;line-height:1.55;animation:fadeUp .38s both}
+  .reminder b{color:#f0d49a}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:var(--gap);margin:14px 0}
+  .stat{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .stat .num{display:block;font-size:1.75em;font-weight:800;color:var(--accent);line-height:1.1}
+  .stat .lbl{font-size:.8em;color:var(--muted)}
+  .stat.pop .num{animation:statPop .35s cubic-bezier(.22,1,.36,1)}
+  @keyframes statPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+  .bar-row{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:.88em}
+  .bar-track{height:10px;border-radius:999px;background:#111;border:1px solid var(--line);overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .5s cubic-bezier(.22,1,.36,1)}
+  .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--gap);margin-top:14px}
+  .lib-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:var(--pad);animation:fadeUp .38s both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s,border-color .18s}
+  .lib-card:hover{transform:translateY(-3px);border-color:var(--muted)}
+  .kind-badge{display:inline-block;font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--on-accent);background:var(--accent);border-radius:999px;padding:2px 10px;margin-bottom:8px}
+  .kind-badge.snippet{background:var(--card);color:var(--accent);border:1px solid var(--accent)}
+  .lib-body{white-space:pre-wrap;word-break:break-word;color:var(--muted);font-size:.88em;line-height:1.55;max-height:132px;overflow:auto;margin:8px 0 0}
+  .vars{font-size:.8em;color:var(--accent);margin-top:8px}
+  .result-group{margin-top:16px;animation:fadeUp .3s both}
+  .result-group h3{margin:0 0 8px;font-size:.95em;color:var(--muted)}
+  .result{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;border-radius:14px}
+  .result small{display:block;color:var(--muted);margin-top:2px;line-height:1.45}
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1)}
+  .reveal.in{opacity:1;transform:none}
+  input[type="color"]{width:64px;height:44px;padding:4px;cursor:pointer}
+  .accent-custom{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  #printArea{display:none}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
+  @media print{
+    @page{margin:18mm}
+    body{background:#fff;color:#111;font-size:12pt}
+    body>*{display:none!important}
+    #printArea{display:block!important;color:#111}
+    #printArea h1{font-size:20pt;margin:0 0 6pt}
+    #printArea h2{font-size:14pt;margin:18pt 0 6pt;border-bottom:1px solid #bbb;padding-bottom:4pt}
+    #printArea pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:11pt;line-height:1.55}
+    #printArea .pmeta{color:#555;font-size:10pt}
+  }
+
+  /* Wave C: favorites/notes, streaks, vault history/diff, macros, language.
+     PERF: animations stay transform/opacity-only; stagger delay is capped in JS
+     (Math.min(i,8)) so long lists never queue seconds of animation. */
+  .card-head{display:flex;align-items:flex-start;gap:10px}
+  .card-head h3{flex:1}
+  .fav-btn{margin-left:auto;flex:0 0 auto;font-size:19px;line-height:1;padding:8px 11px;color:var(--muted)}
+  .fav-btn[aria-pressed="true"]{color:#f0d49a;border-color:#8a743f;background:#26200f}
+  .pin-badge{color:#f0d49a;font-weight:700;font-size:.82em}
+  .profile-note{white-space:pre-wrap;word-break:break-word;color:var(--muted);font-size:.88em;line-height:1.55;background:#111;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .diff{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84em;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:12px;max-height:46vh;overflow:auto}
+  .diff .add{display:block;background:rgba(127,199,165,.16);color:#cdeeda;padding:1px 6px;border-radius:4px}
+  .diff .del{display:block;background:rgba(242,163,163,.15);color:#f6cfcf;padding:1px 6px;border-radius:4px}
+  .diff .ctx{display:block;color:var(--muted);padding:1px 6px}
+  .macro-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:11px 0;flex-wrap:wrap}
+  .macro-row small{display:block;color:var(--muted)}
+  details.perf{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;background:#141414}
+  details.perf summary{cursor:pointer;font-weight:700;min-height:42px;display:flex;align-items:center}
+  .day-bars .bar-row{grid-template-columns:118px 1fr 44px}
+  @media (max-width:560px){.topbar{flex-wrap:wrap}.topbar .active-name{margin-left:0;width:100%;text-align:left}.bar-row{grid-template-columns:76px 1fr 36px}.day-bars .bar-row{grid-template-columns:92px 1fr 36px}}
+  /* Wave D (v1.3.0): pinned strip, note tools, pack controls, a11y + perf polish */
+  .version-badge{display:inline-block;vertical-align:middle;font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--card)}
+  h1 .version-badge{font-size:13px;margin-left:4px}
+  .pinned-wrap{margin:4px 0 18px}.pinned-wrap h2{font-size:15px;margin:0 0 10px;color:#f0d49a;font-weight:700}
+  .note-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .profile-note.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .field-label{display:block;font-size:.82em;color:var(--muted);margin:14px 0 6px}
+  button.small,.chip,.tag,.fav-btn{min-height:44px}
+  .tag{display:inline-flex;align-items:center}
+  .swatch{width:44px;height:44px}
+  .drawer-link{min-height:48px}
+  .history-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0}
+  .history-tools .grow{flex:1 1 200px}
+  @media (prefers-contrast:more){:root{--muted:#e8e8e0;--line:#5a5a5a}.card,section,dialog{border-width:2px}}
+  @media (forced-colors:active){.card,section,button,input,select,textarea,dialog{border:1px solid CanvasText}.chip[aria-pressed="true"],button.primary{forced-color-adjust:none;background:Highlight;color:HighlightText}:focus-visible{outline:3px solid Highlight}}
+  /* Wave E: calmer motion, persistent import status, friendlier empty/error states.
+     Matte black unchanged; animation stays transform/opacity-only. */
+  section,main{scroll-margin-top:78px} /* sticky topbar must not cover a scrolled-to section */
+  .empty{animation:fadeUp .38s cubic-bezier(.22,1,.36,1) both}
+  .empty .row{justify-content:center}
+  .empty-ico{display:block;font-size:30px;margin-bottom:8px}
+  .status-note{min-height:1.4em;margin-top:10px}
+  .status-note:empty{min-height:0;margin-top:0}
+  .status-note.error{color:var(--danger);font-weight:600}
+  .status-note.ok{color:var(--accent)}
+  #toast{line-height:1.5;text-align:center}
+  #toast.error{border-color:var(--danger)}
+  button[aria-busy="true"]{opacity:.65;pointer-events:none}
+  button[aria-busy="true"]::after{content:"";display:inline-block;width:13px;height:13px;margin-left:9px;vertical-align:-2px;border-radius:50%;border:2px solid var(--muted);border-top-color:transparent;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes backdropIn{from{opacity:0}to{opacity:1}}
+  dialog[open]::backdrop{animation:backdropIn .2s ease both}
+  input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--danger)}
+  .card{transition:transform .18s,box-shadow .18s,border-color .18s}
+  /* Entrance stagger plays once on load; re-renders (search typing, filters)
+     must not replay it on every keystroke. JS adds .settled after first paint. */
+  body.settled .card,body.settled .lib-card,body.settled .recent-btn,body.settled .drawer-profile{animation:none}
+  @media (hover:none){.card:hover,.lib-card:hover{transform:none;box-shadow:none}.swatch:hover{transform:none}}
+</style>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to profiles</a>
+<div class="topbar" role="banner">
+  <button type="button" class="hamburger" id="menuBtn" aria-label="Open account switcher menu" aria-controls="drawer" aria-expanded="false">☰</button>
+  <b>Multi AI Switcher</b> <span class="version-badge" aria-label="App version 1.3.0">v1.3.0</span>
+  <button id="topSearchBtn" type="button" aria-keyshortcuts="Control+k" aria-label="Open global search (Control K)" title="Global search (Ctrl+K)">⌕ Search</button>
+  <span class="active-name" id="activeName" aria-live="polite"></span>
+</div>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<button type="button" class="edge-handle" id="edgeHandle" aria-label="Open account drawer. You can also swipe right from the left edge." title="Swipe from left edge, or tap">›</button>
+<aside class="drawer" id="drawer" aria-label="Account switcher" aria-hidden="true" inert>
+  <h2>Switch account</h2>
+  <p class="note">Tap a profile to switch. Login stays on the official site.</p>
+  <div id="drawerProfiles"></div>
+  <button type="button" class="drawer-link" id="drawerAdd">+&nbsp; Add profile</button>
+  <hr>
+  <button type="button" class="drawer-link" data-drawer-link="globalSearchSection">Global search (Ctrl+K)</button>
+  <button type="button" class="drawer-link" data-drawer-link="vault">Context Vault</button>
+  <button type="button" class="drawer-link" data-drawer-link="library">Prompt &amp; snippet library</button>
+  <button type="button" class="drawer-link" data-drawer-link="stats">Statistics</button>
+  <button type="button" class="drawer-link" data-drawer-link="settings">PIN &amp; settings</button>
+  <button type="button" class="drawer-link" id="drawerHelp">Keyboard shortcuts (?)</button>
+  <p class="note" style="margin-top:22px">🛡️ No passwords in this app. Ever.</p>
+</aside>
+
+<header>
+  <h1>Multi AI Switcher <span class="version-badge" aria-label="Version 1.3.0">v1.3.0</span></h1>
+  <p class="sub">Switch between your own Muse, ChatGPT, Claude and Gemini accounts — without ever typing a password into this app.</p>
+  <span class="shield">🛡️ No account-password fields &nbsp;·&nbsp; No password storage &nbsp;·&nbsp; Official login pages only</span>
+</header>
+
+<main id="main" tabindex="-1">
+  <section id="globalSearchSection" class="reveal" aria-labelledby="globalSearchTitle" style="margin-top:0">
+    <h2 id="globalSearchTitle">Global search</h2>
+    <label for="globalSearch">Search profiles, vault briefs, prompts and snippets <span aria-hidden="true">(Ctrl+K)</span></label>
+    <div class="row" style="margin-top:0">
+      <input id="globalSearch" type="search" placeholder="Type at least 2 characters…" autocomplete="off" aria-label="Global search across profiles, vault briefs, prompts and snippets" style="flex:1 1 220px;width:auto">
+      <button id="globalClear" type="button">Clear</button>
+    </div>
+    <div id="globalResults" aria-live="polite"></div>
+  </section>
+  <div id="healthReminder" class="reminder" role="status" hidden></div>
+  <div class="toolbar" role="search">
+    <div class="grow">
+      <label for="profileSearch">Search profiles <span aria-hidden="true">(/)</span></label>
+      <input id="profileSearch" type="search" aria-keyshortcuts="/" placeholder="Search by name or service…" autocomplete="off" aria-label="Search profiles by name or service" aria-describedby="profileResultCount">
+    </div>
+    <div>
+      <label for="sortSelect">Sort</label>
+      <select id="sortSelect" aria-label="Sort profiles">
+        <option value="manual">Manual order</option>
+        <option value="recent">Recently opened</option>
+        <option value="name">Name A–Z</option>
+        <option value="favorites">Favorites first</option>
+        <option value="opens">Most opened</option>
+      </select>
+    </div>
+  </div>
+  <div class="pinned-wrap" id="pinnedWrap" hidden>
+    <h2 id="pinnedTitle">★ Pinned favorites</h2>
+    <div class="recent-row" id="pinnedRow" role="group" aria-labelledby="pinnedTitle"></div>
+  </div>
+  <div class="recent-wrap" id="recentWrap" hidden>
+    <h2 id="recentTitle">⚡ Quick switch — recently opened</h2>
+    <div class="recent-row" id="recentRow" role="group" aria-labelledby="recentTitle"></div>
+  </div>
+  <div class="chips" id="filterChips" role="group" aria-label="Filter profiles by service or tag"></div>
+  <p class="note" id="sortNote" aria-live="polite"></p>
+  <p class="sr-only" id="profileResultCount" role="status" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+
+  <section id="vault" aria-labelledby="vaultTitle">
+    <h2 id="vaultTitle">Context Vault — move context between accounts</h2>
+    <p class="note">Switching accounts loses the conversation. Paste your chat text or a summary here,
+    and the app makes a clean <b>transfer brief</b> you can copy into another profile.
+    Everything stays on this device only — nothing is uploaded, and no account is scraped.
+    Obvious passwords/keys in your paste are redacted automatically — still, never paste a password.</p>
+    <span class="field-label" id="lbl-start-from-a-template-optional">Start from a template (optional)</span>
+    <div class="row" style="margin-top:0" role="group" aria-label="Context Vault templates">
+      <button type="button" class="small" data-template="bug">🐛 Bug fix</button>
+      <button type="button" class="small" data-template="coding">💻 Continue coding</button>
+      <button type="button" class="small" data-template="study">📚 Study</button>
+      <button type="button" class="small" data-template="writing">✍️ Writing</button>
+    </div>
+    <label for="vFrom">From profile / service</label>
+    <input id="vFrom" placeholder="e.g. Muse — Main" maxlength="60">
+    <label for="vText">Paste conversation text or summary</label>
+    <textarea id="vText" rows="7" placeholder="Paste the important part of your conversation here..."></textarea>
+    <div class="row">
+      <button type="button" class="primary" id="vMake">Make transfer brief</button>
+      <button type="button" id="vSave">Save to vault</button>
+      <button type="button" id="vSaveNew">Save as new brief</button>
+    </div>
+    <label for="vBrief">Transfer brief (edit before copying)</label>
+    <textarea id="vBrief" rows="9" placeholder="Your brief will appear here: goal, decisions, files, links, next steps, blockers, open questions."></textarea>
+    <div class="row">
+      <button type="button" class="primary" id="vCopy">Copy brief</button>
+      <button type="button" id="vShare">Share brief</button>
+      <button type="button" id="vMarkdown">Download Markdown (.md)</button>
+      <button type="button" id="vPrint">Print / Save PDF</button>
+      <button id="vChatImportBtn" type="button">Import chat export (.txt/.md/.json)</button>
+      <input type="file" id="vChatImport" accept=".txt,.md,.json,text/plain,application/json" hidden aria-label="Import a chat export text or JSON file into the vault">
+      <button type="button" id="vExport">Export vault JSON</button>
+      <button id="vImportBtn" type="button">Import vault JSON</button>
+      <input type="file" id="vImport" accept="application/json,.json" hidden aria-label="Import vault JSON file">
+    </div>
+    <p class="note status-note" id="vaultStatus" aria-live="polite"></p>
+    <p class="note" id="vEditState" aria-live="polite"></p>
+    <h3 style="margin:22px 0 8px">Saved briefs (this device only)</h3>
+    <p class="note">Editing a saved brief and tapping “Save to vault” adds a new version (last 20 kept per brief, this device only, older ones pruned automatically). Use History on a brief to search versions, copy or download one, see a line diff, restore one, or delete old versions.</p>
+    <label for="vSearch">Search saved briefs</label>
+    <input id="vSearch" type="search" placeholder="Search title or brief text…" autocomplete="off" aria-label="Search saved vault briefs" aria-describedby="vaultResultCount">
+    <p class="sr-only" id="vaultResultCount" role="status" aria-live="polite"></p>
+    <div id="vList" style="margin-top:14px"></div>
+  </section>
+
+  <section id="library" class="reveal" aria-labelledby="libraryTitle">
+    <h2 id="libraryTitle">Prompt &amp; snippet library</h2>
+    <p class="note">Save prompts you reuse and small text snippets (intros, sign-offs, checklists) — stored only on this device.
+    Use <b>{{variable}}</b> placeholders in a prompt and Copy will ask you to fill each one. Never save a password or API key here.</p>
+    <div class="toolbar" style="margin-top:14px">
+      <div><label for="libKind">Type</label>
+        <select id="libKind" aria-label="Library item type"><option value="prompt">Prompt</option><option value="snippet">Snippet</option></select></div>
+      <div class="grow"><label for="libTitle">Title</label>
+        <input id="libTitle" placeholder="e.g. Explain a topic step by step" maxlength="70" autocomplete="off"></div>
+      <div class="grow"><label for="libTags">Tags (comma separated)</label>
+        <input id="libTags" placeholder="e.g. study, coding" maxlength="80" autocomplete="off"></div>
+    </div>
+    <label for="libBody">Prompt / snippet text</label>
+    <textarea id="libBody" rows="5" placeholder="e.g. Explain {{topic}} step by step with one example, then quiz me with 3 questions."></textarea>
+    <div class="row">
+      <button type="button" class="primary" id="libSave">Save to library</button>
+      <button type="button" id="libCancelEdit" hidden>Cancel edit</button>
+      <span class="note" id="libCharCount" aria-live="polite"></span>
+    </div>
+    <label for="libSearch">Search library</label>
+    <input id="libSearch" type="search" placeholder="Search title, tags or text…" autocomplete="off" aria-label="Search prompt and snippet library" aria-describedby="libraryResultCount">
+    <div class="seg" role="group" aria-label="Filter library by type" style="margin-top:12px">
+      <button type="button" data-lib-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-lib-filter="prompt" aria-pressed="false">Prompts</button>
+      <button type="button" data-lib-filter="snippet" aria-pressed="false">Snippets</button>
+    </div>
+    <h3 style="margin:22px 0 4px">Prompt packs</h3>
+    <p class="note">Export the library as one shareable JSON pack (schema v1), or import a pack — items merge in, exact duplicates and anything that looks like a secret are skipped, nothing is uploaded. Never put a password or API key in a pack.</p>
+    <div class="toolbar" style="margin-top:10px">
+      <div class="grow"><label for="packName">Pack name</label>
+        <input id="packName" value="My prompt pack" maxlength="80" autocomplete="off"></div>
+      <div><label for="packScope">Export scope</label>
+        <select id="packScope" aria-label="Which library items to export in the prompt pack">
+          <option value="all">Prompts + snippets</option><option value="prompt">Prompts only</option><option value="snippet">Snippets only</option>
+        </select></div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button type="button" id="packExport">Export prompt pack JSON</button>
+      <button id="packImportBtn" type="button">Import prompt pack JSON</button>
+      <input type="file" id="packImport" accept="application/json,.json" hidden aria-label="Import prompt pack JSON file">
+      <span class="note status-note" id="packStatus" aria-live="polite"></span>
+    </div>
+    <p class="sr-only" id="libraryResultCount" role="status" aria-live="polite"></p>
+    <div class="lib-grid" id="libList"></div>
+  </section>
+
+  <section id="stats" class="reveal" aria-labelledby="statsTitle">
+    <h2 id="statsTitle">Statistics (this device only)</h2>
+    <p class="note">Counts only — no chat content, no passwords, nothing uploaded, and usage history never leaves this device (daily history is pruned after 366 days). Opening a profile counts an <b>open</b>;
+    opening a different profile than the active one also counts a <b>switch</b>.</p>
+    <div class="stat-grid">
+      <div class="stat"><span class="num" id="statOpens">0</span><span class="lbl">Profile opens</span></div>
+      <div class="stat"><span class="num" id="statSwitches">0</span><span class="lbl">Switches</span></div>
+      <div class="stat"><span class="num" id="statBriefsMade">0</span><span class="lbl">Vault briefs made</span></div>
+      <div class="stat"><span class="num" id="statBriefsSaved">0</span><span class="lbl">Briefs saved</span></div>
+      <div class="stat"><span class="num" id="statCopies">0</span><span class="lbl">Library copies</span></div>
+      <div class="stat"><span class="num" id="statLibrary">0</span><span class="lbl">Library items</span></div>
+      <div class="stat"><span class="num" id="statStreak">0</span><span class="lbl">Day streak 🔥</span></div>
+      <div class="stat"><span class="num" id="statToday">0</span><span class="lbl">Opens today</span></div>
+      <div class="stat"><span class="num" id="statActiveDays">0</span><span class="lbl">Active days</span></div>
+    </div>
+    <p class="note" id="statStreakNote" aria-live="polite"></p>
+    <h3 style="margin:18px 0 6px">Opens per day (last 7 days)</h3>
+    <div id="statDayBars" class="day-bars"></div>
+    <h3 style="margin:18px 0 6px">Opens per profile</h3>
+    <div id="statProfileBars"></div>
+    <h3 style="margin:18px 0 6px">Opens by service</h3>
+    <div id="statBars"></div>
+    <p class="note" id="statTopProfile" aria-live="polite"></p>
+    <div class="row"><button type="button" class="danger" id="statReset">Reset statistics</button></div>
+  </section>
+
+  <section id="settings" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+
+    <p class="note">Interface language: English. Your profile names, notes, briefs and library text stay exactly as you wrote them.</p>
+
+    <span class="field-label" id="lbl-accent-color">Accent color</span>
+    <div class="swatches" id="accentSwatches" role="group" aria-label="Accent color choices"></div><span class="accent-name" id="accentName" aria-live="polite"></span>
+
+    <div class="accent-custom">
+      <label for="customAccent" style="margin:0">Custom accent</label>
+      <input type="color" id="customAccent" value="#7fc7a5" aria-label="Pick a custom accent color">
+      <span class="note" id="customAccentHex" aria-live="polite">#7fc7a5</span>
+    </div>
+
+    <span class="field-label" id="lbl-text-size">Text size</span>
+    <div class="seg" role="group" aria-label="Text size">
+      <button type="button" data-font-size="90" aria-pressed="false">Small</button>
+      <button type="button" data-font-size="100" aria-pressed="true">Normal</button>
+      <button type="button" data-font-size="110" aria-pressed="false">Large</button>
+      <button type="button" data-font-size="120" aria-pressed="false">Extra large</button>
+    </div>
+
+    <label for="reminderDays">Session-age reminder</label>
+    <select id="reminderDays" aria-label="Remind me when a profile has not been opened for this long">
+      <option value="0">Off</option><option value="3">After 3 days</option>
+      <option value="7">After 7 days</option><option value="14">After 14 days</option>
+      <option value="30">After 30 days</option>
+    </select>
+    <p class="note">Uses only the local last-opened time on this device — never credentials or session tokens.
+    A stale reminder just suggests opening the official site to check you are still signed in there.</p>
+
+    <div class="switch-row">
+      <span><b>Swipe / edge gesture</b><br><span class="note">Swipe right from the left edge to open the drawer; swipe left on the drawer to close it.</span></span>
+      <input type="checkbox" id="gestureToggle" checked aria-label="Enable swipe and edge gestures">
+    </div>
+
+    <span class="field-label" id="lbl-density-compact-mode">Density (compact mode)</span>
+    <div class="seg" role="group" aria-label="Layout density">
+      <button type="button" id="densityComfortable" aria-pressed="true">Comfortable</button>
+      <button type="button" id="densityCompact" aria-pressed="false">Compact</button>
+    </div>
+
+    <div class="switch-row">
+      <span><b>Confirm before clearing / deleting</b><br><span class="note">Ask first before clear-data, profile delete and brief delete.</span></span>
+      <input type="checkbox" id="confirmClear" checked aria-label="Confirm before clearing or deleting">
+    </div>
+
+    <h3 style="margin:24px 0 4px">Keyboard macros</h3>
+    <p class="note">Your own shortcut or key sequence (this device only) to switch profile, open the Vault, or copy the current brief.
+    Examples: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> or a sequence like <kbd>x</kbd> then <kbd>v</kbd> (type <b>x v</b>).
+    Built-in shortcuts, browser-critical keys and duplicates are rejected. Macros pause while typing or while the app is locked.</p>
+    <div id="macroList" aria-live="polite"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <div class="grow"><label for="macroKeys">Shortcut / sequence</label>
+        <input id="macroKeys" placeholder="e.g. ctrl+shift+1  or  x v" autocomplete="off" maxlength="40" aria-describedby="macroHint"></div>
+      <div><label for="macroAction">Action</label>
+        <select id="macroAction" aria-label="Macro action">
+          <option value="switch">Switch to profile</option>
+          <option value="vault">Open Context Vault</option>
+          <option value="copyBrief">Copy current brief</option>
+        </select></div>
+      <div class="grow"><label for="macroProfile">Profile (for switch)</label>
+        <select id="macroProfile" aria-label="Profile this macro switches to"></select></div>
+    </div>
+    <p class="note" id="macroHint" aria-live="polite"></p>
+    <div class="row" style="margin-top:8px">
+      <button id="macroRecord" type="button" aria-pressed="false">● Record shortcut</button>
+      <button class="primary" id="macroAdd" type="button">Add macro</button>
+    </div>
+
+    <h3 style="margin:24px 0 4px">PIN lock (optional)</h3>
+    <p class="note" id="pinStatus">No PIN set. A PIN only locks this app's screen — it is not your account password, and only a salted hash of it is stored on this device, never the PIN itself.</p>
+    <label for="pinNew" id="pinNewLabel">New PIN (4–8 digits)</label>
+    <input id="pinNew" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="New app PIN, 4 to 8 digits">
+    <label for="pinConfirm">Repeat PIN</label>
+    <input id="pinConfirm" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Repeat new app PIN">
+    <div class="row">
+      <button type="button" class="primary" id="pinSet">Set PIN</button>
+      <button type="button" id="pinLockNow">Lock now</button>
+      <button type="button" class="danger" id="pinRemove">Remove PIN</button>
+    </div>
+    <p class="note">To change or remove an existing PIN, type the current PIN in the first box and the new PIN in the second box (change), or just the current PIN in the first box (remove). If you forget the PIN, clearing this site's browser data removes it — and also removes your profiles and vault on this device, so export a backup first.</p>
+
+    <h3 style="margin:24px 0 4px">Backup</h3>
+    <p class="note">Export profiles, vault briefs and settings as one JSON file. Your PIN hash is never included in a backup.</p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" id="backupExport">Export all JSON</button>
+      <button id="backupImportBtn" type="button">Import all JSON</button>
+      <input type="file" id="backupImport" accept="application/json,.json" hidden aria-label="Import backup JSON file">
+      <button type="button" id="showOnboarding">Show welcome guide again</button>
+      <button type="button" id="showHelp">Keyboard shortcuts (?)</button>
+    </div>
+    <p class="note status-note" id="backupStatus" aria-live="polite"></p>
+  <details class="perf" id="perfNotes">
+      <summary>Performance notes (profiling)</summary>
+      <ul>
+        <li>Single file, no network requests, no web fonts or images — first paint is local HTML/CSS only.</li>
+        <li>Search inputs are debounced (~120 ms) and renders are coalesced to one animation frame; lists render through a DocumentFragment in one DOM insert.</li>
+        <li>Animation is transform/opacity only, stagger delay is capped, and <i>prefers-reduced-motion</i> disables it.</li>
+        <li>Local data is capped: 20 versions per brief (and a per-brief character budget), 200 briefs, 1,000 library items, 200 items per prompt pack, 366 days of usage counts, 24 macros, 8,000 chars per library item — so localStorage stays small and parsing stays fast.</li>
+        <li>Diff view caps compared lines (600/side) so a huge brief cannot lock the main thread.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="safety" aria-labelledby="safetyTitle">
+    <h2 id="safetyTitle">How it stays safe</h2>
+    <ul>
+      <li><span class="ok">This app never sees your password.</span> There is no password box anywhere in the app. When you open a profile, the <b>official website</b> (muse.ai, chatgpt.com, claude.ai, gemini.google.com) shows its own login page, and you log in there — exactly like in Chrome.</li>
+      <li><span class="ok">Each profile is isolated.</span> On Android, every profile gets its own separate WebView data folder (cookies/session). Profile A can never see Profile B's login.</li>
+      <li><span class="ok">Clear anytime.</span> "Clear data" wipes that profile's cookies and session completely in the Android app. On the web it clears this app's local state for that profile (last-opened info); it cannot clear the official site's cookies in your browser — log out on the official site for that.</li>
+      <li><span class="ok">Optional app PIN lock</span> so nobody holding your phone can open your profiles.</li>
+      <li><span class="no">No free-limit bypass.</span> This only switches between accounts you own. It does not create fake accounts or multiply free quota — that can get accounts banned.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limitsTitle">
+    <h2 id="limitsTitle">Honest limits</h2>
+    <ul>
+      <li>Some official sites may block or limit login inside an app WebView (especially Google sign-in). If a login fails here, use "Open in browser" for that profile.</li>
+      <li>Each service's own terms still apply to your accounts.</li>
+      <li>This preview page is the design. The Android project in this folder is the real app skeleton with isolated profiles.</li>
+    </ul>
+  </section>
+</main>
+<footer>Multi AI Switcher v1.3.0 · Your accounts stay yours. This app stores only profile names you choose, local last-opened times, counts, and your own vault/library text on this device — never passwords, never tokens.</footer>
+
+<dialog id="profileDialog" aria-labelledby="profileDialogTitle">
+  <h2 id="profileDialogTitle" style="margin:0">Add profile</h2>
+  <p class="note">Give it a name like "Muse — Personal". You'll log in on the official site when you open it. No password is asked here.</p>
+  <label for="svc">Service</label>
+  <select id="svc">
+    <option value="Muse">Muse</option><option value="ChatGPT">ChatGPT</option>
+    <option value="Claude">Claude</option><option value="Gemini">Gemini</option>
+  </select>
+  <label for="pname">Profile name</label>
+  <input id="pname" placeholder="e.g. Muse — Personal" maxlength="40">
+  <label for="pinitial">Avatar initial (1–2 characters)</label>
+  <input id="pinitial" placeholder="e.g. M" maxlength="2">
+  <label for="ptags">Tags / groups (comma separated, optional)</label>
+  <input id="ptags" placeholder="e.g. work, study, personal" maxlength="80" autocomplete="off">
+  <label for="pnotes">Profile notes (optional, this device only)</label>
+    <textarea id="pnotes" rows="3" maxlength="500" aria-describedby="pnotesCount pnotesWarn" placeholder="e.g. Study account — renews on the 5th. Never write a password here."></textarea>
+    <p class="note" id="pnotesCount" aria-live="polite">0 / 500 characters · stored on this device only</p>
+    <p class="note" id="pnotesWarn" role="alert" style="color:var(--danger)"></p>
+    <div class="switch-row">
+      <span><b>★ Favorite / pinned</b><br><span class="note">Favorites get a star, a Favorites filter chip and can sort first.</span></span>
+      <input type="checkbox" id="pfavorite" aria-label="Mark this profile as favorite">
+    </div>
+    <p class="note">Tags become filter chips above your profiles — e.g. tap “work” to see only work accounts.</p>
+  <span class="field-label" id="lbl-avatar-color">Avatar color</span>
+  <div class="swatches" id="profileSwatches" role="group" aria-label="Profile avatar color choices"></div>
+  <div class="row" style="margin-top:20px">
+    <button type="button" class="primary" id="saveBtn">Add profile</button>
+    <button type="button" id="cancelBtn">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="vaultHistoryDialog" aria-labelledby="vaultHistoryTitle">
+  <h2 id="vaultHistoryTitle" style="margin:0 0 6px">Brief version history</h2>
+  <p class="note" id="vaultHistoryMeta"></p>
+  <div class="history-tools">
+    <div class="grow"><label for="vaultHistorySearch">Search versions</label>
+      <input id="vaultHistorySearch" type="search" placeholder="Filter by version text…" autocomplete="off" aria-label="Search within this brief's version history"></div>
+    <button id="vaultHistoryPrune" type="button">Keep only latest</button>
+  </div>
+  <p class="note" id="vaultHistoryCount" aria-live="polite"></p>
+  <div id="vaultHistoryList"></div>
+  <h3 style="margin:18px 0 8px">Diff</h3>
+  <p class="note">Lines marked <b>+</b> were added and <b>−</b> removed compared with the latest version. Colour is never the only signal.</p>
+  <div class="diff" id="vaultDiff" tabindex="0" aria-label="Line by line diff against the latest version">Pick “Diff vs latest” on a version above.</div>
+  <div class="row"><button type="button" class="primary" id="vaultHistoryClose">Close</button></div>
+</dialog>
+
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle" style="margin:0 0 6px">Keyboard shortcuts</h2>
+  <p class="note">Shortcuts pause while you are typing in a text box.</p>
+  <table class="keys">
+    <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Switch to that profile (in the order shown) and open its official site</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Jump to profile search</td></tr>
+    <tr><td><kbd>v</kbd></td><td>Jump to Context Vault</td></tr>
+    <tr><td><kbd>?</kbd></td><td>Open this help</td></tr>
+    <tr><td><kbd>m</kbd></td><td>Open / close the account drawer</td></tr>
+    <tr><td><kbd>f</kbd></td><td>Pin / unpin the active profile as a favorite</td></tr>
+    <tr><td><kbd>g</kbd></td><td>Cycle profile filter chips (All → service → tag)</td></tr>
+    <tr><td>Double-tap card</td><td>Open that profile on its official site</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Global search (profiles, vault, prompts, snippets)</td></tr>
+    <tr><td><kbd>p</kbd></td><td>Jump to prompt &amp; snippet library</td></tr>
+    <tr><td><kbd>t</kbd></td><td>Jump to statistics</td></tr>
+    <tr><td><kbd>s</kbd></td><td>Jump to settings</td></tr>
+    <tr><td>Swipe →</td><td>From the left edge: open drawer · swipe ← on drawer: close it</td></tr>
+    <tr><td>Your macros</td><td>Custom shortcuts/sequences from Settings → Keyboard macros</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close drawer or dialog</td></tr>
+  </table>
+  <div class="row"><button type="button" class="primary" id="helpClose">Close</button></div>
+</dialog>
+
+<dialog id="onboardingDialog" aria-labelledby="onboardingTitle">
+  <h2 id="onboardingTitle" style="margin:0 0 6px">Welcome to Multi AI Switcher 👋</h2>
+  <div class="tour-body" id="tourBody" aria-live="polite"></div>
+  <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+  <p class="note" id="tourStepLabel" aria-live="polite"></p>
+  <div class="row">
+    <button type="button" id="tourSkip">Skip tour</button>
+    <button type="button" id="tourBack">← Back</button>
+    <button type="button" class="primary" id="onboardingDone">Next →</button>
+  </div>
+</dialog>
+
+<div id="lock" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-box">
+    <div style="font-size:38px" aria-hidden="true">🔒</div>
+    <h2 id="lockTitle" style="margin:8px 0 4px">App locked</h2>
+    <p class="note">Enter your app PIN to continue. This is not your account password.</p>
+    <label for="pinEntry">PIN</label>
+    <input id="pinEntry" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Enter app PIN">
+    <p class="note" id="lockError" role="alert" style="color:var(--danger);min-height:20px"></p>
+    <button type="button" class="primary" id="pinUnlock" style="width:100%">Unlock</button>
+  </div>
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+<div id="toast" aria-hidden="true"></div>
+<div class="sr-only" id="srAnnouncer" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="sr-only" id="srAlert" role="alert" aria-atomic="true"></div>
+
+<script>
+"use strict";
+const APP_VERSION="1.3.0";
+const SERVICES={
+  Muse:{url:"https://muse.ai",color:"#2f6b57",letter:"M"},
+  ChatGPT:{url:"https://chatgpt.com",color:"#3a3a3a",letter:"G"},
+  Claude:{url:"https://claude.ai",color:"#8a4b1f",letter:"C"},
+  Gemini:{url:"https://gemini.google.com",color:"#4a5548",letter:"✦"}
+};
+const PALETTE=["#2f6b57","#3a3a3a","#8a4b1f","#4a5548","#5b4a68","#31556e","#6e3131","#6e5a31","#315e5e","#555555"];
+const ACCENTS=[
+  {name:"Soft green",value:"#7fc7a5"},{name:"Amber",value:"#e0b56a"},
+  {name:"Sky",value:"#7fb3c7"},{name:"Rose",value:"#d99aa6"},{name:"Mono white",value:"#f5f5f2"}
+];
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let toastTimer=null;
+function announce(msg){const a=$("srAnnouncer");a.textContent="";requestAnimationFrame(()=>a.textContent=msg)}
+/* PERF: debounce high-frequency input renders; passive listeners + transform-only
+   animation elsewhere keep scrolling/typing off the layout path. */
+const debounce=(fn,ms=120)=>{let h;return(...a)=>{clearTimeout(h);h=setTimeout(()=>fn(...a),ms)}};
+/* PERF: coalesce bursts of render requests into a single animation frame. */
+const coalesce=fn=>{let queued=false;return(...a)=>{if(queued)return;queued=true;
+  requestAnimationFrame(()=>{queued=false;fn(...a)})}};
+const SECRET_LIKE=/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b|\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}|\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@|\b[\w-]*?(?:password|passwd|pwd|api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|client[_ -]?secret|private[_ -]?key|secret|token|cookie|session[_ -]?(?:id|token|cookie))(?:[_-][\w-]+)*\s*[:=]\s*\S+/i;
+const looksSecret=text=>SECRET_LIKE.test(String(text||""));
+function announceAlert(msg){const a=$("srAlert");a.textContent="";requestAnimationFrame(()=>a.textContent=msg)}
+/* Errors stay up longer, get a danger border, and are announced assertively;
+   the same text also lands in a persistent inline status note (setStatus),
+   so it is still readable after the toast fades. */
+function toast(msg,kind){const t=$("toast");t.textContent=msg;
+  t.classList.toggle("error",kind==="error");t.classList.add("show");
+  if(kind==="error")announceAlert(msg);else announce(msg);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),kind==="error"?6000:3200)}
+const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scrollBehavior=()=>reducedMotion()?"auto":"smooth";
+function setStatus(id,msg,kind){const el=$(id);if(!el)return;
+  el.textContent=msg||"";el.classList.toggle("error",kind==="error");
+  el.classList.toggle("ok",kind==="ok")}
+function importFail(statusId,msg){setStatus(statusId,msg,"error");toast(msg,"error")}
+function setBusy(btn,on){if(!btn)return;
+  if(on)btn.setAttribute("aria-busy","true");else btn.removeAttribute("aria-busy")}
+/* Pure import guards (unit-tested from tests/web-ux-import.test.js):
+   every failure message says what is wrong, what was expected, and that
+   nothing on this device was changed. */
+function fmtBytes(n){if(!Number.isFinite(n)||n<0)return "unknown size";
+  if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";
+  return (n/(1024*1024)).toFixed(1)+" MB"}
+function importFileProblem(file,maxBytes,extensions,label){
+  if(!file)return "No file was chosen — nothing was changed.";
+  const name=String(file.name||"");
+  if(extensions&&extensions.length&&!extensions.some(x=>name.toLowerCase().endsWith(x)))
+    return "\u201C"+name+"\u201D is not a "+extensions.join(" / ")+" file, so it was not imported as a "+label+". Nothing was changed.";
+  if(file.size===0)
+    return "\u201C"+name+"\u201D is empty (0 B) — there is nothing to import. Nothing was changed.";
+  if(file.size>maxBytes)
+    return "\u201C"+name+"\u201D is "+fmtBytes(file.size)+", over the "+fmtBytes(maxBytes)+" limit for a "+label+" — not imported. Nothing was changed.";
+  return null}
+function parseImportJSON(raw,label){
+  const text=String(raw==null?"":raw).replace(/^\uFEFF/,"").trim();
+  if(!text)return {error:"That "+label+" file is empty — nothing was changed."};
+  try{return {data:JSON.parse(text)}}
+  catch(e){return {error:"That file is not valid JSON, so it cannot be a "+label+
+    " — it may be truncated or hand-edited (check for a missing comma or bracket). Nothing was changed."}}}
+async function readImportFile(file,maxBytes,extensions,label){
+  const problem=importFileProblem(file,maxBytes,extensions,label);
+  if(problem)throw new Error(problem);
+  try{return await file.text()}
+  catch(e){throw new Error("Could not read \u201C"+String(file.name||"that file")+
+    "\u201D — it may have moved or lost permission. Nothing was changed.")}}
+function copyText(text,okMsg,failMsg){
+  if(!navigator.clipboard||!navigator.clipboard.writeText){toast(failMsg,"error");return}
+  navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>toast(failMsg,"error"))}
+
+/* ---------- settings ---------- */
+function safeStoredJSON(key,fallback){
+  try{const v=JSON.parse(localStorage.getItem(key)||"null");return v==null?fallback:v}
+  catch(e){ /* keep the unreadable copy aside instead of silently destroying it */
+    try{if(!localStorage.getItem(key+"_unreadable_backup"))
+      localStorage.setItem(key+"_unreadable_backup",localStorage.getItem(key)||"")}catch(_){}
+    return fallback}}
+let settings=Object.assign({accent:"#7fc7a5",density:"comfortable",confirmClear:true,sort:"manual",fontSize:100,reminderDays:7,gestures:true},
+  safeStoredJSON("mas_settings",{}));
+function saveSettings(){localStorage.setItem("mas_settings",JSON.stringify(settings));applySettings()}
+function applySettings(){
+  document.documentElement.style.setProperty("--accent",settings.accent);
+  document.body.dataset.density=settings.density;
+  $("confirmClear").checked=!!settings.confirmClear;
+  $("sortSelect").value=settings.sort;
+  $("densityComfortable").setAttribute("aria-pressed",String(settings.density==="comfortable"));
+  $("densityCompact").setAttribute("aria-pressed",String(settings.density==="compact"));
+  document.querySelectorAll("#accentSwatches .swatch").forEach(b=>{
+    const on=b.dataset.value===settings.accent;
+    b.setAttribute("aria-pressed",String(on));b.textContent=on?"✓":"";
+  });
+  const acc=ACCENTS.find(a=>a.value===settings.accent);
+  $("accentName").textContent=acc?("Selected: "+acc.name):("Selected: Custom "+settings.accent);
+  document.documentElement.style.setProperty("--font-scale",String((settings.fontSize||100)/100));
+  const hex=/^#[0-9a-f]{6}$/i.test(settings.accent)?settings.accent:"#7fc7a5";
+  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+  const lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2];
+  document.documentElement.style.setProperty("--on-accent",lum>0.55?"#0b0b0b":"#ffffff");
+  $("customAccent").value=hex;$("customAccentHex").textContent=hex;
+  document.querySelectorAll("[data-font-size]").forEach(b=>
+    b.setAttribute("aria-pressed",String(Number(b.dataset.fontSize)===Number(settings.fontSize))));
+  $("reminderDays").value=String(settings.reminderDays);
+  $("gestureToggle").checked=!!settings.gestures;
+  $("edgeHandle").hidden=!settings.gestures;
+  delete settings.lang; /* English-only UI (v1.3.0); drop any legacy language setting */
+  document.documentElement.lang="en";
+}
+ACCENTS.forEach(a=>{
+  const b=document.createElement("button");b.className="swatch";b.style.background=a.value;
+  b.dataset.value=a.value;b.setAttribute("aria-label","Accent color: "+a.name);b.title=a.name;
+  b.setAttribute("aria-pressed","false");
+  b.onclick=()=>{settings.accent=a.value;saveSettings();toast("Accent: "+a.name)};
+  $("accentSwatches").appendChild(b);
+});
+$("densityComfortable").onclick=()=>{settings.density="comfortable";saveSettings()};
+$("densityCompact").onclick=()=>{settings.density="compact";saveSettings()};
+$("confirmClear").onchange=e=>{settings.confirmClear=e.target.checked;saveSettings()};
+$("sortSelect").onchange=e=>{settings.sort=e.target.value;saveSettings();render()};
+const saveSettingsDebounced=debounce(saveSettings,150);
+$("customAccent").addEventListener("input",e=>{settings.accent=e.target.value;
+  document.documentElement.style.setProperty("--accent",settings.accent);saveSettingsDebounced()});
+document.querySelectorAll("[data-font-size]").forEach(b=>{
+  b.onclick=()=>{settings.fontSize=Number(b.dataset.fontSize);saveSettings();toast("Text size: "+b.textContent)};
+});
+$("reminderDays").onchange=e=>{settings.reminderDays=Number(e.target.value);saveSettings();render()};
+$("gestureToggle").onchange=e=>{settings.gestures=e.target.checked;saveSettings();
+  toast(settings.gestures?"Swipe gesture on — swipe right from the left edge.":"Swipe gesture off.")};
+
+/* ---------- local statistics: counts only, never content ---------- */
+/* Usage history is counts-only, stored solely in localStorage on this device,
+   pruned to 366 days, and never sent anywhere. */
+const dayKey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function statsLoad(){
+  try{const st=Object.assign({opens:0,switches:0,briefsMade:0,briefsSaved:0,copies:0,perService:{},perDay:{}},
+    JSON.parse(localStorage.getItem("mas_stats")||"{}"));
+    if(!st.perDay||typeof st.perDay!=="object")st.perDay={};
+    if(!st.perService||typeof st.perService!=="object")st.perService={};
+    return st}
+  catch(e){return {opens:0,switches:0,briefsMade:0,briefsSaved:0,copies:0,perService:{},perDay:{}}}
+}
+function statsRecordOpen(st,p,wasSwitch){
+  const k=dayKey(),day=st.perDay[k]||(st.perDay[k]={opens:0,switches:0,perProfile:{},perService:{}});
+  day.opens++;if(wasSwitch)day.switches++;
+  day.perProfile[p.id]=(day.perProfile[p.id]||0)+1;
+  day.perService[p.svc]=(day.perService[p.svc]||0)+1;
+  const cutoff=dayKey(new Date(Date.now()-366*86400000));
+  Object.keys(st.perDay).forEach(d=>{if(d<cutoff)delete st.perDay[d]});
+}
+function usageStreak(perDay){
+  let streak=0;const cursor=new Date();
+  if(!(perDay[dayKey(cursor)]||{}).opens)cursor.setDate(cursor.getDate()-1); /* today not used yet: streak still alive */
+  while((perDay[dayKey(cursor)]||{}).opens>0){streak++;cursor.setDate(cursor.getDate()-1)}
+  return streak;
+}
+const scheduleStats=coalesce(()=>renderStats());
+function statsBump(fn){const st=statsLoad();fn(st);
+  localStorage.setItem("mas_stats",JSON.stringify(st));renderStats(true)}
+function renderStats(pop){
+  if(!$("statOpens"))return;
+  const st=statsLoad();
+  const set=(id,v)=>{const el=$(id);el.textContent=String(v||0);
+    if(pop){const card=el.closest(".stat");card.classList.remove("pop");void card.offsetWidth;card.classList.add("pop")}};
+  set("statOpens",st.opens);set("statSwitches",st.switches);
+  set("statBriefsMade",st.briefsMade);set("statBriefsSaved",st.briefsSaved);
+  set("statCopies",st.copies);
+  set("statLibrary",typeof libraryLoad==="function"?libraryLoad().length:0);
+  const bars=$("statBars");bars.innerHTML="";
+  const max=Math.max(1,...Object.keys(SERVICES).map(k=>(st.perService||{})[k]||0));
+  Object.keys(SERVICES).forEach(svc=>{
+    const n=(st.perService||{})[svc]||0;
+    const row=document.createElement("div");row.className="bar-row";
+    row.innerHTML="<span></span><span class='bar-track'><span class='bar-fill'></span></span><span></span>";
+    row.children[0].textContent=svc;
+    row.querySelector(".bar-fill").style.width=Math.round(n/max*100)+"%";
+    row.children[2].textContent=String(n);
+    row.setAttribute("role","img");row.setAttribute("aria-label",svc+": "+n+" opens");
+    bars.appendChild(row);
+  });
+  const perDay=st.perDay||{},streak=usageStreak(perDay);
+  set("statStreak",streak);
+  set("statToday",(perDay[dayKey()]||{}).opens||0);
+  set("statActiveDays",Object.values(perDay).filter(d=>d&&d.opens>0).length);
+  $("statStreakNote").textContent=streak>0
+    ?"🔥 "+streak+"-day streak — you opened a profile on "+streak+" day"+(streak===1?"":"s")+" in a row. Counted locally only; this never leaves your device."
+    :"No streak yet — open any profile today to start day 1. Counted locally only; this never leaves your device.";
+  const dayBars=$("statDayBars");dayBars.innerHTML="";
+  const last7=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
+  const dayMax=Math.max(1,...last7.map(d=>(perDay[dayKey(d)]||{}).opens||0));
+  const fragDays=document.createDocumentFragment();
+  last7.forEach(d=>{
+    const n=(perDay[dayKey(d)]||{}).opens||0,row=document.createElement("div");row.className="bar-row";
+    row.innerHTML="<span></span><span class='bar-track'><span class='bar-fill'></span></span><span></span>";
+    row.children[0].textContent=d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+    row.querySelector(".bar-fill").style.width=Math.round(n/dayMax*100)+"%";
+    row.children[2].textContent=String(n);
+    row.setAttribute("role","img");row.setAttribute("aria-label",row.children[0].textContent+": "+n+" opens");
+    fragDays.appendChild(row);
+  });
+  dayBars.appendChild(fragDays);
+  const profBars=$("statProfileBars");profBars.innerHTML="";
+  const byProfile=profiles.map(p=>({p,n:Math.max(Object.values(perDay).reduce((sum,d)=>sum+((d.perProfile||{})[p.id]||0),0),p.openCount||0)}))
+    .sort((a,b)=>b.n-a.n);
+  const profMax=Math.max(1,...byProfile.map(x=>x.n));
+  if(!byProfile.some(x=>x.n>0))profBars.innerHTML='<p class="note">No opens counted yet.</p>';
+  const fragProf=document.createDocumentFragment();
+  byProfile.filter(x=>x.n>0).slice(0,8).forEach(({p,n})=>{
+    const row=document.createElement("div");row.className="bar-row";
+    row.innerHTML="<span></span><span class='bar-track'><span class='bar-fill'></span></span><span></span>";
+    row.children[0].textContent=(p.favorite?"★ ":"")+p.name; /* user name, untranslated */
+    row.children[0].style.overflow="hidden";row.children[0].style.textOverflow="ellipsis";row.children[0].style.whiteSpace="nowrap";
+    row.querySelector(".bar-fill").style.width=Math.round(n/profMax*100)+"%";
+    row.children[2].textContent=String(n);
+    row.setAttribute("role","img");row.setAttribute("aria-label",p.name+": "+n+" opens");
+    fragProf.appendChild(row);
+  });
+  profBars.appendChild(fragProf);
+  const top=[...profiles].sort((a,b)=>(b.openCount||0)-(a.openCount||0))[0];
+  $("statTopProfile").textContent=top&&(top.openCount||0)>0
+    ?"Most opened profile: "+top.name+" ("+top.openCount+" opens on this device)."
+    :"No profile opens counted yet — open a profile and it will show here.";
+}
+
+/* ---------- profile health: local last-opened metadata only ---------- */
+function sessionAgeText(p){
+  if(!p.lastOpened)return "No session yet on this device";
+  const mins=Math.floor((Date.now()-p.lastOpened)/60000);
+  if(mins<1)return "Session age: just opened";
+  if(mins<60)return "Session age: "+mins+" min";
+  const h=Math.floor(mins/60);
+  if(h<24)return "Session age: "+h+" h "+(mins%60)+" min";
+  const d=Math.floor(h/24);
+  return "Session age: "+d+" d "+(h%24)+" h";
+}
+function healthOf(p){
+  if(!p.lastOpened)return {key:"new",label:"Never opened"};
+  const days=(Date.now()-p.lastOpened)/86400000;
+  const limit=Number(settings.reminderDays)||0;
+  if(days>=30)return {key:"stale",label:"Stale — check sign-in on official site"};
+  if(limit>0&&days>=limit)return {key:"due",label:"Reminder due — not opened in "+Math.floor(days)+" d"};
+  if(days<1)return {key:"fresh",label:"Fresh"};
+  return {key:"ok",label:"OK"};
+}
+function renderHealthReminder(){
+  const box=$("healthReminder");if(!box)return;
+  const snoozedUntil=Number(localStorage.getItem("mas_health_snooze")||0);
+  const due=profiles.filter(p=>["due","stale"].includes(healthOf(p).key));
+  if(!due.length||Date.now()<snoozedUntil){box.hidden=true;box.innerHTML="";return}
+  box.hidden=false;box.innerHTML="";
+  const head=document.createElement("div");
+  head.innerHTML="<b>⏰ Session-age reminder</b> — based only on last-opened times stored on this device. "+
+    "Open the official site to check each account is still signed in there; this app never sees credentials.";
+  box.appendChild(head);
+  const row=document.createElement("div");row.className="row";
+  due.slice(0,4).forEach(p=>{
+    const b=document.createElement("button");b.className="small";
+    b.textContent="Open "+p.name+" ("+relTime(p.lastOpened).replace("Opened ","")+")";
+    b.setAttribute("aria-label","Open "+p.name+" on the official "+p.svc+" site to check sign-in");
+    b.onclick=()=>openProfile(p);row.appendChild(b);
+  });
+  const snooze=document.createElement("button");snooze.className="small";snooze.textContent="Remind me tomorrow";
+  snooze.onclick=()=>{localStorage.setItem("mas_health_snooze",String(Date.now()+86400000));
+    renderHealthReminder();toast("Reminder snoozed for 1 day.")};
+  row.appendChild(snooze);box.appendChild(row);
+}
+
+/* ---------- profiles ---------- */
+function migrate(p){
+  /* Allowlist-copy + type-check every field: a crafted backup (or corrupt
+     localStorage) must not inject extra fields, a prototype-key service
+     ("constructor"/"__proto__" are truthy on a plain object), a crashing
+     non-string initial, or an arbitrary id. */
+  if(!p||typeof p.name!=="string"||!p.name.trim()||
+     !Object.prototype.hasOwnProperty.call(SERVICES,p.svc))return null;
+  const num=v=>typeof v==="number"&&Number.isFinite(v)?v:null;
+  return {id:typeof p.id==="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(p.id)?p.id:uid(),
+    name:p.name.trim().slice(0,40),svc:p.svc,
+    color:PALETTE.includes(p.color)?p.color:SERVICES[p.svc].color,
+    initial:((typeof p.initial==="string"&&p.initial.trim())||p.name.trim().charAt(0)||SERVICES[p.svc].letter).slice(0,2).toUpperCase(),
+    tags:Array.isArray(p.tags)?[...new Set(p.tags.map(t=>String(t).trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5):[],
+    lastOpened:num(p.lastOpened),
+    createdAt:num(p.createdAt)??Date.now(),
+    openCount:num(p.openCount)!==null&&p.openCount>=0?Math.floor(p.openCount):0,
+    favorite:p.favorite===true,
+    pinnedAt:num(p.pinnedAt),
+    notes:typeof p.notes==="string"?p.notes.slice(0,500):"",
+    noteUpdatedAt:num(p.noteUpdatedAt)};
+}
+let profiles=(safeStoredJSON("mas_profiles",null)||[
+  {name:"Muse — Main",svc:"Muse"},{name:"Muse — Second",svc:"Muse"},
+  {name:"ChatGPT — Main",svc:"ChatGPT"},{name:"Claude — Main",svc:"Claude"}
+]).map(migrate).filter(Boolean);
+let activeId=localStorage.getItem("mas_active_id")||(profiles[0]&&profiles[0].id)||null;
+if(!profiles.some(p=>p.id===activeId))activeId=profiles[0]?profiles[0].id:null;
+function save(){localStorage.setItem("mas_profiles",JSON.stringify(profiles));
+  if(activeId)localStorage.setItem("mas_active_id",activeId)}
+save();
+
+function relTime(ts){
+  if(!ts)return "Never opened yet";
+  const s=Math.max(0,(Date.now()-ts)/1000);
+  if(s<60)return "Opened just now";
+  if(s<3600)return "Opened "+Math.floor(s/60)+" min ago";
+  if(s<86400)return "Opened "+Math.floor(s/3600)+" h ago";
+  if(s<604800)return "Opened "+Math.floor(s/86400)+" d ago";
+  return "Opened "+new Date(ts).toLocaleDateString();
+}
+let activeFilter=localStorage.getItem("mas_filter")||"all";
+function setFilter(f){activeFilter=f;localStorage.setItem("mas_filter",f);render();
+  announce(f==="all"?"Showing all profiles":"Filter: "+f.replace(/^(svc|tag):/,""))}
+function filterOptions(){
+  const opts=[{value:"all",label:"All",count:profiles.length},
+    {value:"fav",label:"★ Favorites",count:profiles.filter(p=>p.favorite).length}];
+  [...new Set(profiles.map(p=>p.svc))].forEach(svc=>
+    opts.push({value:"svc:"+svc,label:svc,count:profiles.filter(p=>p.svc===svc).length}));
+  [...new Set(profiles.flatMap(p=>p.tags||[]))].sort().forEach(tag=>
+    opts.push({value:"tag:"+tag,label:"#"+tag,count:profiles.filter(p=>(p.tags||[]).includes(tag)).length}));
+  return opts;
+}
+function renderChips(){
+  const box=$("filterChips");box.innerHTML="";
+  const opts=filterOptions();
+  if(!opts.some(o=>o.value===activeFilter))activeFilter="all";
+  opts.forEach(o=>{
+    const b=document.createElement("button");b.className="chip";
+    b.setAttribute("aria-pressed",String(o.value===activeFilter));
+    b.setAttribute("aria-label","Filter: "+o.label+", "+o.count+" profiles");
+    b.innerHTML="";b.append(document.createTextNode(o.label+" "));
+    const c=document.createElement("span");c.className="count";c.textContent=o.count;b.appendChild(c);
+    b.onclick=()=>setFilter(o.value);box.appendChild(b);
+  });
+}
+function renderPinned(){
+  const pinned=profiles.filter(p=>p.favorite)
+    .sort((a,b)=>(b.pinnedAt||0)-(a.pinnedAt||0));
+  $("pinnedWrap").hidden=!pinned.length;
+  $("pinnedTitle").textContent="★ Pinned favorites ("+pinned.length+")";
+  const row=$("pinnedRow");row.innerHTML="";
+  const frag=document.createDocumentFragment();
+  pinned.forEach((p,i)=>{
+    const b=document.createElement("button");b.type="button";
+    b.className="recent-btn"+(p.id===activeId?" active":"");
+    b.style.setProperty("--i",Math.min(i,8));
+    b.setAttribute("aria-label","Open pinned favorite "+p.name+" ("+p.svc+") on its official site");
+    b.innerHTML='<span aria-hidden="true">★</span><span class="drawer-avatar" aria-hidden="true"></span><span></span>';
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    b.querySelector("span:last-child").textContent=p.name;
+    b.onclick=()=>openProfile(p);frag.appendChild(b);
+  });
+  row.appendChild(frag);
+}
+function toggleFavorite(p){
+  p.favorite=!p.favorite;p.pinnedAt=p.favorite?Date.now():null;save();render();
+  toast(p.favorite?"★ "+p.name+" pinned to Favorites.":"Removed "+p.name+" from Favorites.");
+}
+function renderRecent(){
+  const recent=[...profiles].filter(p=>p.lastOpened)
+    .sort((a,b)=>b.lastOpened-a.lastOpened).slice(0,5);
+  $("recentWrap").hidden=!recent.length;
+  const row=$("recentRow");row.innerHTML="";
+  const frag=document.createDocumentFragment();
+  recent.forEach((p,i)=>{
+    const b=document.createElement("button");
+    b.className="recent-btn"+(p.id===activeId?" active":"");
+    b.style.setProperty("--i",Math.min(i,8));
+    b.setAttribute("aria-label","Quick switch to "+p.name+" ("+p.svc+"), "+relTime(p.lastOpened));
+    b.innerHTML='<span class="drawer-avatar" aria-hidden="true"></span><span></span>';
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    b.querySelector("span:last-child").textContent=p.name;
+    b.onclick=()=>openProfile(p);frag.appendChild(b);
+  });
+  row.appendChild(frag);
+}
+function visibleProfiles(){
+  const q=$("profileSearch").value.trim().toLowerCase();
+  let list=profiles.filter(p=>
+    (activeFilter==="all"||(activeFilter==="fav"&&p.favorite)||(activeFilter.startsWith("svc:")&&p.svc===activeFilter.slice(4))||
+     (activeFilter.startsWith("tag:")&&(p.tags||[]).includes(activeFilter.slice(4))))&&
+    (!q||p.name.toLowerCase().includes(q)||p.svc.toLowerCase().includes(q)||
+     (p.tags||[]).some(t=>t.includes(q))||(p.notes||"").toLowerCase().includes(q)));
+  if(settings.sort==="recent")list=[...list].sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
+  if(settings.sort==="name")list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
+  if(settings.sort==="favorites")list=[...list].sort((a,b)=>(b.favorite-a.favorite)||((b.pinnedAt||0)-(a.pinnedAt||0))||(b.lastOpened||0)-(a.lastOpened||0));
+  if(settings.sort==="opens")list=[...list].sort((a,b)=>(b.openCount||0)-(a.openCount||0));
+  return list;
+}
+function openProfile(p){
+  const wasActive=activeId;
+  activeId=p.id;p.lastOpened=Date.now();p.openCount=(p.openCount||0)+1;save();
+  statsBump(st=>{st.opens++;const wasSwitch=!!(wasActive&&wasActive!==p.id);
+    if(wasSwitch)st.switches++;
+    st.perService=st.perService||{};st.perService[p.svc]=(st.perService[p.svc]||0)+1;
+    statsRecordOpen(st,p,wasSwitch)});
+  localStorage.setItem("mas_profile_state_"+p.id,JSON.stringify({lastOpened:p.lastOpened}));
+  render();toast("Opening "+p.name+" on the official "+p.svc+" site…");
+  window.open(SERVICES[p.svc].url,"_blank","noopener");
+}
+function confirmIfNeeded(msg){return !settings.confirmClear||confirm(msg)}
+
+function renderDrawer(){
+  const box=$("drawerProfiles");box.innerHTML="";
+  if(!profiles.length){box.innerHTML='<p class="note">No profiles yet. Add your first one below.</p>'}
+  const ordered=[...profiles].sort((a,b)=>(b.favorite-a.favorite)||((b.pinnedAt||0)-(a.pinnedAt||0)));
+  const frag=document.createDocumentFragment();
+  ordered.forEach((p,i)=>{
+    const b=document.createElement("button");b.type="button";b.style.setProperty("--i",Math.min(i,8));
+    b.className="drawer-profile"+(p.id===activeId?" active":"");
+    b.setAttribute("aria-label","Switch to "+p.name+" ("+p.svc+")"+(p.favorite?", favorite":"")+(p.id===activeId?", currently active":""));
+    b.innerHTML='<span class="drawer-avatar"></span><span><b></b><small></small></span>'+
+      (p.id===activeId?'<span class="active-dot">● active</span>':'');
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    b.querySelector("b").textContent=(p.favorite?"★ ":"")+p.name;
+    b.querySelector("small").textContent=p.svc+" · "+relTime(p.lastOpened)+" · "+healthOf(p).label;
+    b.onclick=()=>{closeDrawer();openProfile(p)};
+    frag.appendChild(b);
+  });
+  box.appendChild(frag);
+  const active=profiles.find(p=>p.id===activeId);
+  $("activeName").textContent=active?"● "+active.name:"";
+}
+function render(){
+  const grid=$("grid");grid.innerHTML="";
+  const list=visibleProfiles();
+  $("profileResultCount").textContent=list.length+" of "+profiles.length+" profiles shown"+
+    (profiles.some(p=>p.favorite)?"; "+profiles.filter(p=>p.favorite).length+" pinned favorite(s)":"")+".";
+  $("sortNote").textContent=settings.sort==="manual"
+    ?"Manual order — use ↑ ↓ on a card to reorder. Keys 1–9 open profiles in the order shown."
+    :"Sorted by "+({recent:"recently opened",name:"name",favorites:"favorites first",opens:"most opened"}[settings.sort]||settings.sort)+" — switch back to Manual order to use ↑ ↓.";
+  if(!profiles.length){
+    grid.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">👤</span><b>No profiles yet</b>Add your first Muse, ChatGPT, Claude or Gemini profile to get started.<div class="row" style="justify-content:center"><button type="button" class="primary" id="emptyAdd">+ Add profile</button></div></div>';
+    $("emptyAdd").onclick=()=>openProfileDialog(null);
+  }else if(!list.length){
+    grid.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🔍</span><b>No profiles match your search</b>Try a different name or service, or clear the search.<div class="row" style="justify-content:center"><button type="button" id="emptyClear">Clear search</button></div></div>';
+    $("emptyClear").onclick=()=>{$("profileSearch").value="";activeFilter="all";localStorage.setItem("mas_filter","all");render();$("profileSearch").focus()};
+  }
+  const frag=document.createDocumentFragment();
+  list.forEach((p,shownIdx)=>{
+    const idx=profiles.indexOf(p);
+    const d=document.createElement("div");
+    d.style.setProperty("--i",Math.min(shownIdx,8)); /* PERF: cap stagger */
+    d.title="Double-tap to open on the official "+p.svc+" site";
+    d.className="card"+(p.id===activeId?" active":"");
+    d.innerHTML='<div class="card-head"><div class="avatar" aria-hidden="true"></div>'+
+      '<button type="button" class="fav-btn" data-fav aria-pressed="false"></button></div><h3></h3><div class="svc"></div>'+
+      '<div class="row"><button type="button" class="primary" data-open></button>'+
+      '<button type="button" data-edit></button>'+
+      '<button type="button" data-up aria-label="Move profile up">↑</button>'+
+      '<button type="button" data-down aria-label="Move profile down">↓</button>'+
+      '<button type="button" data-clear>Clear data</button><button type="button" class="danger" data-del>Delete</button></div>';
+    const av=d.querySelector(".avatar");av.style.background=p.color;av.textContent=p.initial;
+    d.querySelector("h3").textContent=p.name;
+    const favBtn=d.querySelector("[data-fav]");
+    favBtn.textContent=p.favorite?"★":"☆";
+    favBtn.setAttribute("aria-pressed",String(!!p.favorite));
+    favBtn.setAttribute("aria-label",(p.favorite?"Remove favorite from ":"Mark as favorite: ")+p.name);
+    favBtn.title=p.favorite?"Favorite — tap to unpin":"Pin as favorite";
+    favBtn.onclick=()=>toggleFavorite(p);
+    d.querySelector(".svc").innerHTML="";
+    d.querySelector(".svc").textContent=p.svc+" · official site login · "+relTime(p.lastOpened)+
+      (shownIdx<9?" · key "+(shownIdx+1):"")+(p.id===activeId?" · ● active":"");
+    if((p.tags||[]).length){
+      const tw=document.createElement("div");tw.className="tags";
+      p.tags.forEach(t=>{const sp=document.createElement("button");sp.className="tag";
+        sp.textContent="#"+t;sp.setAttribute("aria-label","Filter by tag "+t);
+        sp.onclick=()=>setFilter("tag:"+t);tw.appendChild(sp)});
+      d.querySelector(".svc").after(tw);
+    }
+    if(p.notes){
+      const wrap=document.createElement("div");
+      const noteEl=document.createElement("div");
+      noteEl.className="profile-note"+(p.notes.length>180?" clamped":"");
+      noteEl.textContent="📝 "+p.notes; /* user content: textContent only */
+      noteEl.setAttribute("aria-label","Profile note for "+p.name+": "+p.notes);
+      wrap.appendChild(noteEl);
+      const tools=document.createElement("div");tools.className="note-tools";
+      if(p.notes.length>180){
+        const more=document.createElement("button");more.type="button";more.className="small";
+        more.textContent="Show full note";more.setAttribute("aria-expanded","false");
+        more.setAttribute("aria-label","Show full note for "+p.name);
+        more.onclick=()=>{const open=noteEl.classList.toggle("clamped")===false;
+          more.textContent=open?"Show less":"Show full note";
+          more.setAttribute("aria-expanded",String(open))};
+        tools.appendChild(more);
+      }
+      const copyNote=document.createElement("button");copyNote.type="button";copyNote.className="small";
+      copyNote.textContent="Copy note";copyNote.setAttribute("aria-label","Copy note for "+p.name);
+      copyNote.onclick=()=>navigator.clipboard.writeText(p.notes)
+        .then(()=>toast("Note copied for "+p.name+"."))
+        .catch(()=>toast("Copy failed here — open Edit to copy the note manually."));
+      tools.appendChild(copyNote);
+      if(p.noteUpdatedAt){
+        const when=document.createElement("span");when.className="note";
+        when.textContent="Note updated "+new Date(p.noteUpdatedAt).toLocaleDateString();
+        tools.appendChild(when);
+      }
+      wrap.appendChild(tools);
+      d.querySelector(".row").before(wrap);
+    }
+    const health=healthOf(p);
+    const hEl=document.createElement("div");hEl.className="health "+health.key;
+    hEl.innerHTML='<span class="dot" aria-hidden="true"></span><span></span>';
+    hEl.querySelector("span:last-child").textContent=
+      health.label+" · "+sessionAgeText(p)+" · "+(p.openCount||0)+" opens (local count only)";
+    hEl.setAttribute("aria-label","Profile health: "+health.label+". "+sessionAgeText(p));
+    d.querySelector(".row").before(hEl);
+    let lastTap=0;
+    d.addEventListener("click",e=>{
+      if(e.target.closest("button"))return;
+      const now=Date.now();
+      if(now-lastTap<350)openProfile(p);
+      lastTap=now;
+    });
+    const openBtn=d.querySelector("[data-open]");
+    openBtn.textContent="Open profile";openBtn.setAttribute("aria-label","Open "+p.name+" on the official "+p.svc+" site");
+    openBtn.onclick=()=>openProfile(p);
+    d.querySelector("[data-edit]").textContent="Edit";
+    d.querySelector("[data-edit]").setAttribute("aria-label","Edit "+p.name);
+    d.querySelector("[data-edit]").onclick=()=>openProfileDialog(p);
+    const up=d.querySelector("[data-up]"),down=d.querySelector("[data-down]");
+    up.setAttribute("aria-label","Move "+p.name+" up");down.setAttribute("aria-label","Move "+p.name+" down");
+    up.disabled=settings.sort!=="manual"||idx===0;
+    down.disabled=settings.sort!=="manual"||idx===profiles.length-1;
+    up.onclick=()=>{profiles.splice(idx-1,0,profiles.splice(idx,1)[0]);save();render()};
+    down.onclick=()=>{profiles.splice(idx+1,0,profiles.splice(idx,1)[0]);save();render()};
+    d.querySelector("[data-clear]").setAttribute("aria-label","Clear local data for "+p.name);
+    d.querySelector("[data-clear]").onclick=()=>{
+      if(!confirmIfNeeded("Clear this app's local state for '"+p.name+"'? On the web this removes its last-opened info here; it cannot clear the official site's cookies in your browser (log out on the official site for that). In the Android app it wipes the profile's isolated cookies/session."))return;
+      localStorage.removeItem("mas_profile_state_"+p.id);p.lastOpened=null;p.openCount=0;save();render();
+      toast("Local state cleared for "+p.name);
+    };
+    d.querySelector("[data-del]").setAttribute("aria-label","Delete "+p.name);
+    d.querySelector("[data-del]").onclick=()=>{
+      if(!confirmIfNeeded("Delete profile '"+p.name+"'? This only removes it from this app; your account on the official site is untouched."))return;
+      localStorage.removeItem("mas_profile_state_"+p.id);
+      profiles.splice(idx,1);
+      if(activeId===p.id)activeId=profiles[0]?profiles[0].id:null;
+      save();render();toast("Deleted "+p.name);
+    };
+    frag.appendChild(d);
+  });
+  grid.appendChild(frag); /* PERF: one DOM insert for the whole grid */
+  if(profiles.length){
+    const add=document.createElement("button");add.className="add";add.textContent="+  Add profile";
+    add.setAttribute("aria-label","Add a new profile");
+    add.onclick=()=>openProfileDialog(null);grid.appendChild(add);
+  }
+  renderDrawer();renderChips();renderPinned();renderRecent();renderHealthReminder();scheduleStats();
+  if(typeof renderMacros==="function")renderMacros();
+}
+$("profileSearch").addEventListener("input",debounce(render));
+
+/* ---------- dialogs: return focus to the opener (a11y) ---------- */
+let lastDialogOpener=null;
+function openDialog(dlg,focusEl){
+  lastDialogOpener=document.activeElement;
+  if(!dlg.open)dlg.showModal();
+  if(focusEl)setTimeout(()=>focusEl.focus(),30);
+}
+document.querySelectorAll("dialog").forEach(dlg=>{
+  dlg.addEventListener("close",()=>{
+    if(lastDialogOpener&&document.contains(lastDialogOpener)&&
+       !$("lock").classList.contains("open"))lastDialogOpener.focus();
+    lastDialogOpener=null;
+  });
+});
+
+/* ---------- drawer ---------- */
+function trapTab(container,e){
+  const els=[...container.querySelectorAll("button,input,select,textarea,[tabindex]")]
+    .filter(el=>!el.disabled&&el.offsetParent!==null);
+  if(!els.length)return;
+  const first=els[0],last=els[els.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+}
+function setBackgroundInert(on){
+  document.querySelectorAll("header,main,footer,.topbar").forEach(el=>{
+    if("inert" in el)el.inert=on;
+    if(on)el.setAttribute("aria-hidden","true");else el.removeAttribute("aria-hidden");
+  });
+}
+function openDrawer(){$("drawer").classList.add("open");$("scrim").classList.add("open");setBackgroundInert(true);
+  $("drawer").removeAttribute("inert");
+  $("menuBtn").setAttribute("aria-expanded","true");$("drawer").setAttribute("aria-hidden","false");
+  const f=$("drawer").querySelector(".drawer-profile,button");if(f)setTimeout(()=>f.focus(),60)}
+function closeDrawer(){const was=$("drawer").classList.contains("open");
+  $("drawer").classList.remove("open");$("scrim").classList.remove("open");
+  if(!$("lock").classList.contains("open"))setBackgroundInert(false);
+  $("menuBtn").setAttribute("aria-expanded","false");$("drawer").setAttribute("aria-hidden","true");
+  $("drawer").setAttribute("inert","");
+  if(was&&$("drawer").contains(document.activeElement))$("menuBtn").focus()}
+$("menuBtn").onclick=()=>$("drawer").classList.contains("open")?closeDrawer():openDrawer();
+$("scrim").onclick=closeDrawer;
+$("drawerAdd").onclick=()=>{closeDrawer();openProfileDialog(null)};
+document.querySelectorAll("[data-drawer-link]").forEach(b=>{
+  b.onclick=()=>{closeDrawer();$(b.dataset.drawerLink).scrollIntoView({behavior:scrollBehavior(),block:"start"})};
+});
+
+/* ---------- add / edit dialog ---------- */
+let editingId=null,chosenColor=PALETTE[0];
+PALETTE.forEach(c=>{
+  const b=document.createElement("button");b.className="swatch";b.style.background=c;b.dataset.value=c;
+  b.setAttribute("aria-label","Avatar color "+c);b.setAttribute("aria-pressed","false");
+  b.onclick=()=>{chosenColor=c;syncProfileSwatches()};
+  $("profileSwatches").appendChild(b);
+});
+function syncProfileSwatches(){document.querySelectorAll("#profileSwatches .swatch").forEach(b=>
+  b.setAttribute("aria-pressed",String(b.dataset.value===chosenColor)))}
+function openProfileDialog(p){
+  editingId=p?p.id:null;
+  $("profileDialogTitle").textContent=p?"Edit profile":"Add profile";
+  $("saveBtn").textContent=p?"Save changes":"Add profile";
+  $("svc").value=p?p.svc:"Muse";
+  $("pname").value=p?p.name:"";
+  $("pinitial").value=p?p.initial:"";
+  $("ptags").value=p?(p.tags||[]).join(", "):"";
+  $("pnotes").value=p?(p.notes||""):"";syncNoteCount();
+  $("pfavorite").checked=!!(p&&p.favorite);
+  chosenColor=p?p.color:SERVICES[$("svc").value].color;
+  syncProfileSwatches();
+  openDialog($("profileDialog"),$("pname"));
+}
+function syncNoteCount(){
+  const v=$("pnotes").value;
+  $("pnotesCount").textContent=v.length+" / 500 characters · stored on this device only";
+  $("pnotesWarn").textContent=looksSecret(v)
+    ?"⚠ This note looks like it contains a password or key. Remove it — notes are plain local text, never a safe place for secrets.":"";
+}
+$("pnotes").addEventListener("input",debounce(syncNoteCount,80));
+$("svc").onchange=()=>{if(!editingId){chosenColor=SERVICES[$("svc").value].color;syncProfileSwatches()}};
+$("cancelBtn").onclick=()=>$("profileDialog").close();
+$("saveBtn").onclick=()=>{
+  const name=$("pname").value.trim(),svc=$("svc").value;
+  if(!name){toast("Give the profile a name first.");$("pname").focus();return}
+  const initial=($("pinitial").value.trim()||name.charAt(0)).slice(0,2).toUpperCase();
+  const tags=[...new Set($("ptags").value.split(",").map(t=>t.trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5);
+  const notes=$("pnotes").value.trim().slice(0,500),favorite=$("pfavorite").checked;
+  if(looksSecret(notes)){toast("That note looks like a password or key — remove it before saving. Never store secrets in notes.");
+    $("pnotes").focus();return}
+  if(editingId){
+    const p=profiles.find(x=>x.id===editingId);
+    if(p)Object.assign(p,{name,svc,initial,color:chosenColor,tags,notes,favorite,
+      pinnedAt:favorite?(p.pinnedAt||Date.now()):null,
+      noteUpdatedAt:notes!==p.notes?(notes?Date.now():null):p.noteUpdatedAt});
+    toast("Saved "+name);
+  }else{
+    const p=migrate({name,svc,initial,color:chosenColor,tags,notes,favorite,
+      pinnedAt:favorite?Date.now():null,noteUpdatedAt:notes?Date.now():null});profiles.push(p);
+    if(!activeId)activeId=p.id;
+    toast("Added "+name);
+  }
+  save();render();$("profileDialog").close();
+};
+
+/* ---------- Context Vault ---------- */
+const vKey="mas_vault";
+/* Version history: each brief keeps its last 20 versions on this device only,
+   within a per-brief character budget; oldest versions prune first.
+   Old briefs (no versions field) migrate to a single version in memory. */
+const VAULT_MAX_VERSIONS=20,VAULT_MAX_BRIEFS=200,VAULT_VERSION_CHARS=30000,VAULT_HISTORY_CHARS=240000;
+function vaultPruneVersions(versions){
+  let out=versions.filter((v,i)=>i===0||v.brief!==versions[i-1].brief).slice(-VAULT_MAX_VERSIONS);
+  while(out.length>1&&out.reduce((n,v)=>n+v.brief.length,0)>VAULT_HISTORY_CHARS)out.shift();
+  return out;
+}
+function vaultNormalize(items){
+  if(!Array.isArray(items))return [];
+  const seenIds=new Set();
+  return items.filter(x=>x&&typeof x.brief==="string").slice(0,VAULT_MAX_BRIEFS).map(x=>{
+    const at=typeof x.at==="number"?x.at:Date.now();
+    let versions=Array.isArray(x.versions)
+      ?x.versions.filter(v=>v&&typeof v.brief==="string")
+        .map(v=>({at:typeof v.at==="number"?v.at:at,brief:v.brief.slice(0,VAULT_VERSION_CHARS),from:String(v.from||"").slice(0,60)}))
+      :[];
+    const brief=x.brief.slice(0,VAULT_VERSION_CHARS);
+    if(!versions.length)versions=[{at,brief,from:String(x.from||"").slice(0,60)}];
+    versions=vaultPruneVersions(versions);
+    let id=typeof x.id==="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(x.id)?x.id:uid();
+    while(seenIds.has(id))id=uid();
+    seenIds.add(id);
+    return {id,
+      title:String(x.title||"Brief").slice(0,80),from:String(x.from||"").slice(0,60),
+      brief,at,versions};
+  });
+}
+const vLoad=()=>{try{return vaultNormalize(JSON.parse(localStorage.getItem(vKey)||"[]"))}catch(e){return[]}};
+const vStore=v=>localStorage.setItem(vKey,JSON.stringify(vaultNormalize(v)));
+let vEditingId=null;
+function vEditState(){
+  const el=$("vEditState");if(!el)return;
+  const it=vEditingId?vLoad().find(x=>x.id===vEditingId):null;
+  el.textContent=it?("Editing saved brief “"+it.title+"” (v"+it.versions.length+") — “Save to vault” adds a new version; “Save as new brief” keeps both."):"";
+}
+const TEMPLATES={
+  bug:{label:"Bug fix",text:"BUG FIX HANDOVER\nProblem:\nWhat I expected:\nWhat actually happens:\nError message / logs:\nSteps to reproduce:\nWhat I already tried:\nCode / files involved:\nPlease help me find the root cause first, then the smallest safe fix."},
+  coding:{label:"Continue coding",text:"CONTINUE CODING\nProject:\nGoal of this session:\nCurrent state (what works):\nFiles changed so far:\nDecisions already made (do not redo):\nNext task:\nConstraints (language, libraries, style):\nPlease continue from here and show code with file names."},
+  study:{label:"Study",text:"STUDY SESSION\nSubject / chapter:\nExam or deadline:\nTopics I already understand:\nTopics I am stuck on:\nQuestions from last session:\nHow I learn best (examples, practice questions, step by step):\nPlease teach the stuck topics first, then quiz me."},
+  writing:{label:"Writing",text:"WRITING HANDOVER\nPiece (essay / email / story / post):\nAudience and tone:\nMain point in one line:\nDraft or outline so far:\nPoints that must be included:\nLength / format limits:\nPlease continue in the same voice and flag anything unclear."}
+};
+let activeTemplate=null;
+document.querySelectorAll("[data-template]").forEach(b=>{
+  b.setAttribute("aria-label","Use the "+TEMPLATES[b.dataset.template].label+" vault template");
+  b.onclick=()=>{
+    activeTemplate=b.dataset.template;
+    const cur=$("vText").value.trim();
+    $("vText").value=TEMPLATES[activeTemplate].text+(cur?"\n\n---\n"+cur:"");
+    $("vText").focus();toast(TEMPLATES[activeTemplate].label+" template added — fill it in, then make the brief.");
+  };
+});
+const VAULT_BRIEF_DEFAULTS = {
+  maxChars: 6000,        // hard cap on the whole brief, FULL CONTEXT included
+  maxItemChars: 240,     // per bullet / goal cap (ellipsis-truncated)
+  includeFullContext: true,
+  limits: { decisions: 8, files: 12, links: 12, nextSteps: 8, blockers: 6, questions: 6 },
+};
+
+/** Redact obvious secrets so a brief never carries them into another account. */
+function redactVaultSecrets(text) {
+  return String(text == null ? '' : text)
+    .replace(/-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|$)/g, '[REDACTED]')
+    .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b/g, '[REDACTED]')
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}/gi, '$1 [REDACTED]')
+    .replace(/(\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@]+:)[^\s\/@]+(@)/gi, '$1[REDACTED]$2')
+    .replace(/\b([\w-]*?(?:password|passwd|pwd|api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|client[_ -]?secret|private[_ -]?key|secret|token|cookie|session[_ -]?(?:id|token|cookie))(?:[_-][\w-]+)*)\s*[:=]\s*\S+/gi, '$1: [REDACTED]');
+}
+
+const VAULT_LABEL_MAP = (() => {
+  const map = {};
+  const add = (section, labels) => labels.forEach((l) => { map[l] = section; });
+  add('goal', ['goal', 'objective', 'topic', 'project', 'problem',
+    'goal of this session', 'main point', 'main point in one line',
+    'subject / chapter', 'piece', 'piece (essay / email / story / post)']);
+  add('decisions', ['decision', 'decisions', 'decided', 'decisions already made',
+    'decisions already made (do not redo)', 'constraint', 'constraints',
+    'constraints (language, libraries, style)', 'what i already tried',
+    'current state', 'current state (what works)', 'done', 'completed']);
+  add('files', ['file', 'files', 'files changed', 'files changed so far',
+    'code / files involved', 'files involved']);
+  add('links', ['link', 'links', 'url', 'urls', 'reference', 'references']);
+  add('nextSteps', ['next', 'next step', 'next steps', 'next task', 'todo',
+    'to do', 'action', 'action item', 'action items', 'pending', 'plan']);
+  add('blockers', ['blocker', 'blockers', 'blocked', 'blocked by', 'stuck on',
+    'topics i am stuck on', 'issue', 'issues', 'error', 'error message / logs',
+    'what actually happens']);
+  add('questions', ['question', 'questions', 'open question', 'open questions',
+    'questions from last session', 'unclear']);
+  // Known template labels that feed FULL CONTEXT only — never keyword-classified.
+  add('context', ['what i expected', 'steps to reproduce', 'exam or deadline',
+    'topics i already understand', 'audience and tone', 'draft or outline so far',
+    'points that must be included', 'length / format limits',
+    'how i learn best', 'how i learn best (examples, practice questions, step by step)']);
+  return map;
+})();
+
+const VAULT_HEADINGS = new Set([
+  'bug fix handover', 'continue coding', 'study session', 'writing handover',
+  'context transfer brief', 'full context',
+]);
+
+function vaultCleanLine(raw) {
+  let s = raw.replace(/^\s*>\s?/, '');                         // blockquote
+  for (let i = 0; i < 2; i++) {                                // "Assistant: 1. …" / "1. User: …"
+    s = s.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '')              // bullet / numbering
+         .replace(/^#{1,6}\s+/, '')                            // markdown heading
+         .replace(/^(?:user|assistant|human|me|ai|chatgpt|claude|gemini|muse)\s*:\s*/i, '');
+  }
+  return s.replace(/\*\*([^*]+)\*\*/g, '$1').trim();           // bold markers
+}
+
+function vaultNorm(s) {
+  // Unicode letters/marks/numbers, not just [a-z0-9]: pure-Bangla (and any
+  // non-Latin) items must not all normalise to '' and collapse in dedupe.
+  // \p{M} keeps Bangla vowel signs / virama / nukta with their letters;
+  // NFC makes composed and decomposed spellings of a word dedupe together.
+  return s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+}
+
+function vaultTruncate(s, max) {
+  return s.length <= max ? s : s.slice(0, Math.max(0, max - 1)).trimEnd() + '…';
+}
+
+/** Push with dedupe: exact-normalized duplicates and contained near-dupes collapse. */
+function vaultPush(list, item, maxItemChars) {
+  const value = vaultTruncate(item.trim(), maxItemChars);
+  if (!value) return;
+  const norm = vaultNorm(value);
+  const tokens = new Set(norm.split(' ').filter(Boolean));
+  for (let i = 0; i < list.length; i++) {
+    const existing = vaultNorm(list[i]);
+    if (existing === norm) return;
+    const existingTokens = new Set(existing.split(' ').filter(Boolean));
+    const smaller = tokens.size <= existingTokens.size ? tokens : existingTokens;
+    const larger = smaller === tokens ? existingTokens : tokens;
+    const shared = [...smaller].filter((t) => larger.has(t)).length;
+    const contained = Math.min(existing.length, norm.length) >= 20 &&
+      (existing.includes(norm) || norm.includes(existing));
+    const nearDupe = smaller.size >= 5 && shared / smaller.size >= 0.9;
+    if (contained || nearDupe) {
+      if (norm.length > existing.length) list[i] = value;     // keep the longer wording
+      return;
+    }
+  }
+  list.push(value);
+}
+
+function vaultExtractLinks(text) {
+  const links = [];
+  const seen = new Set();
+  const add = (url) => {
+    let u = url.replace(/[.,;:!?]+$/, '');
+    while (u.endsWith(')') && (u.split(')').length - 1) > (u.split('(').length - 1)) u = u.slice(0, -1);
+    if (/^www\./i.test(u)) u = 'https://' + u;
+    if (u && !seen.has(u)) { seen.add(u); links.push(u); }
+  };
+  for (const m of text.matchAll(/\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)) add(m[1]); // markdown links
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"']+/g)) add(m[0]);
+  for (const m of text.matchAll(/\bwww\.[^\s<>"']+/g)) add(m[0]);
+  return links;
+}
+
+function vaultExtractFiles(textWithoutLinks) {
+  const files = [];
+  const seen = new Set();
+  const add = (p) => {
+    const v = p.replace(/^[("'`]+|[)"'`,;:]+$/g, '').replace(/\.$/, '');
+    if (v && !seen.has(v)) { seen.add(v); files.push(v); }
+  };
+  for (const m of textWithoutLinks.matchAll(/`([^`\n]+)`/g)) {
+    if (/[./\\]/.test(m[1]) && !/\s/.test(m[1].trim())) add(m[1].trim());
+  }
+  const ext = 'js|ts|tsx|jsx|mjs|py|kt|kts|java|c|cpp|h|html|css|json|md|txt|pdf|png|jpe?g|webp|svg|gif|apk|zip|gradle|xml|ya?ml|toml|sh|bat|exe|dmg|appimage|mp4|mp3|wav';
+  const re = new RegExp(
+    '(?:[A-Za-z]:\\\\[^\\s"\']+|(?:\\.{1,2}\\/)?(?:[\\w.-]+\\/)+[\\w.-]+|[\\w][\\w.-]*\\.(?:' + ext + '))\\b', 'gi');
+  for (const m of textWithoutLinks.matchAll(re)) {
+    if (!/^\d+\.\d+$/.test(m[0])) add(m[0]);                    // not a version number
+  }
+  return files;
+}
+
+/**
+ * extractBrief(text, opts) -> { goal, decisions[], files[], links[],
+ *                               nextSteps[], blockers[], questions[] }
+ * Pure and deterministic. One line lands in at most one prose section
+ * (files/links are additionally harvested from every line).
+ * Precedence: explicit "Label:" > checkbox > undecided→question >
+ * resolved→decision > strong blocker > question > weak blocker >
+ * decision > next step. Bare "final" / "then" never classify (old false
+ * positives: "final exam", "then we ate").
+ */
+function extractBrief(text, opts) {
+  const o = Object.assign({}, VAULT_BRIEF_DEFAULTS, opts || {});
+  o.limits = Object.assign({}, VAULT_BRIEF_DEFAULTS.limits, (opts && opts.limits) || {});
+  const clean = redactVaultSecrets(text);
+  const out = { goal: '', decisions: [], files: [], links: [], nextSteps: [], blockers: [], questions: [] };
+
+  out.links = vaultExtractLinks(clean).slice(0, o.limits.links);
+  const noLinks = clean.replace(/https?:\/\/[^\s<>"']+/g, ' ').replace(/\bwww\.[^\s<>"']+/g, ' ');
+  vaultExtractFiles(noLinks).forEach((f) => vaultPush(out.files, f, o.maxItemChars));
+  out.files = out.files.slice(0, o.limits.files);
+
+  const seenClassified = new Set();
+  const goalCandidates = [];
+
+  for (const rawLine of clean.split(/\n+/)) {
+    const checkbox = rawLine.match(/^\s*[-*]\s*\[([ xX])\]\s*(.+)$/);
+    const line = vaultCleanLine(checkbox ? checkbox[2] : rawLine);
+    if (!line || VAULT_HEADINGS.has(vaultNorm(line))) continue;
+    if (/^-{3,}$/.test(line)) continue;
+
+    // Explicit "Label: value" (only labels we know; "12:30" etc. fall through).
+    const labelMatch = line.match(/^([A-Za-z][A-Za-z /()_-]{1,48}?)\s*:\s*(.*)$/);
+    const label = labelMatch ? labelMatch[1].trim().toLowerCase() : null;
+    const section = label ? VAULT_LABEL_MAP[label] : undefined;
+    if (section) {
+      const value = labelMatch[2].trim();
+      if (!value) continue;                                    // unfilled template field
+      if (section === 'goal') { if (!out.goal) out.goal = vaultTruncate(value, o.maxItemChars); }
+      else if (section === 'files' || section === 'links') {
+        // Harvested above from the whole text; also keep bare names listed here.
+        value.split(/[,;]/).map((v) => v.trim()).filter(Boolean)
+          .forEach((v) => { if (!/^https?:/i.test(v)) vaultPush(out.files, v, o.maxItemChars); });
+      } else if (section !== 'context') {
+        vaultPush(out[section], value, o.maxItemChars);
+      }
+      continue;
+    }
+    if (label && !labelMatch[2].trim()) continue;              // any empty "Label:" line
+
+    const norm = vaultNorm(line);
+    if (seenClassified.has(norm)) continue;                    // cross-section dedupe
+
+    let target = null;
+    if (checkbox) target = checkbox[1].toLowerCase() === 'x' ? 'decisions' : 'nextSteps';
+    else if (/\b(not|never|undecided|haven'?t|hasn'?t)\b[^.]{0,24}\b(decided|decision|approved|confirmed|chosen)\b/i.test(line) ||
+             /\bundecided\b/i.test(line)) target = 'questions';
+    else if (/^\s*(no|none|nothing)\b[^.]{0,16}\b(blockers?|blocked|issues?)\b/i.test(line)) target = null;
+    else if (/\b(fixed|resolved|unblocked|no longer blocked|now works)\b/i.test(line)) target = 'decisions';
+    else if (/\b(blocked|blocker|stuck|waiting (?:on|for))\b/i.test(line)) target = 'blockers';
+    else if (/\?\s*$/.test(line) || /\bopen questions?\b/i.test(line)) target = 'questions';
+    else if (/\b(cannot|can'?t|can not|fails?|failing|failure|error|crashes?|broken|doesn'?t work|not working)\b/i.test(line)) target = 'blockers';
+    else if (/\b(decided|decision|agreed|approved|confirmed|chosen|chose|selected|will use|done|completed|finished)\b/i.test(line)) target = 'decisions';
+    else if (/^(next|todo|to do|action)\b/i.test(line) ||
+             /\b(next steps?|todo|to-do|pending|need to|needs to|must|should)\b/i.test(line) ||
+             /\bwill (?:add|fix|build|test|write|send|check|update|create|implement|deploy|review)\b/i.test(line) ||
+             /^(add|fix|build|test|write|send|check|update|create|implement|review|deploy|install|run|please)\b/i.test(line)) target = 'nextSteps';
+
+    if (target) {
+      seenClassified.add(norm);
+      vaultPush(out[target], line, o.maxItemChars);
+    } else if (line.length >= 12 && !/^(hi|hello|hey|thanks|thank you|ok|okay)\b/i.test(line)) {
+      goalCandidates.push(line);
+    }
+  }
+
+  if (!out.goal && goalCandidates.length) out.goal = vaultTruncate(goalCandidates[0], o.maxItemChars);
+  for (const key of Object.keys(o.limits)) out[key] = out[key].slice(0, o.limits[key]);
+  return out;
+}
+
+/**
+ * makeBrief(text, from, opts) -> string
+ * Same call shape as the current app code; opts is new and optional:
+ * { template: 'Bug fix', maxChars, maxItemChars, includeFullContext, limits }.
+ * Total length never exceeds maxChars (clamped to >= 300): FULL CONTEXT is
+ * truncated first, then bullets are dropped from the longest sections.
+ */
+function makeBrief(text, from, opts) {
+  const o = Object.assign({}, VAULT_BRIEF_DEFAULTS, opts || {});
+  o.maxChars = Math.max(300, o.maxChars | 0 || VAULT_BRIEF_DEFAULTS.maxChars);
+  const b = extractBrief(text, o);
+  const clean = redactVaultSecrets(text).trim();
+  const header = (o.template ? String(o.template).replace(/\s+/g, ' ').trim().slice(0, 40).toUpperCase() + ' — ' : '') +
+    'CONTEXT TRANSFER BRIEF' +
+    (from ? ' (from ' + String(from).replace(/\s+/g, ' ').trim().slice(0, 60) + ')' : '');
+
+  const render = (data, context) => [
+    header, '',
+    'GOAL / TOPIC:', data.goal || '(write the goal)', '',
+    'KEY DECISIONS:', ...(data.decisions.length ? data.decisions.map((d) => '- ' + d) : ['- (add decisions)']), '',
+    'FILES:', ...(data.files.length ? data.files.map((f) => '- ' + f) : ['- (none found)']), '',
+    'LINKS:', ...(data.links.length ? data.links.map((l) => '- ' + l) : ['- (none found)']), '',
+    'NEXT STEPS:', ...(data.nextSteps.length ? data.nextSteps.map((n) => '- ' + n) : ['- (add next steps)']), '',
+    'BLOCKERS:', ...(data.blockers.length ? data.blockers.map((n) => '- ' + n) : ['- (none noted)']), '',
+    'OPEN QUESTIONS:', ...(data.questions.length ? data.questions.map((n) => '- ' + n) : ['- (none noted)']),
+    ...(context === null ? [] : ['', 'FULL CONTEXT:', context]),
+  ].join('\n');
+
+  let brief = render(b, o.includeFullContext ? clean : null);
+  if (brief.length <= o.maxChars) return brief;
+
+  if (o.includeFullContext && clean) {                        // 1) trim context first
+    const overhead = render(b, '').length;
+    const marker = '\n[Full context truncated to fit ' + o.maxChars +
+      ' characters — original was ' + clean.length + ' characters.]';
+    const room = o.maxChars - overhead - marker.length;
+    if (room > 0) return render(b, clean.slice(0, room).trimEnd() + marker);
+    brief = render(b, null);                                  // 2) drop context entirely
+    if (brief.length <= o.maxChars) return brief;
+  }
+  const data = JSON.parse(JSON.stringify(b));                 // 3) drop bullets, longest first
+  const order = ['questions', 'blockers', 'nextSteps', 'decisions', 'links', 'files'];
+  while (brief.length > o.maxChars) {
+    const key = order.filter((k) => data[k].length)
+      .sort((a, c) => data[c].length - data[a].length)[0];
+    if (!key) break;
+    data[key].pop();
+    brief = render(data, null);
+  }
+  if (brief.length > o.maxChars) {                            // 4) last resort: shrink goal
+    data.goal = vaultTruncate(data.goal, Math.max(40, data.goal.length - (brief.length - o.maxChars)));
+    brief = render(data, null);
+  }
+  return brief.length <= o.maxChars ? brief : brief.slice(0, o.maxChars - 1) + '…';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { makeBrief, extractBrief, redactVaultSecrets, VAULT_BRIEF_DEFAULTS };
+}
+function vRender(){
+  const list=$("vList"),items=vLoad();
+  const q=$("vSearch").value.trim().toLowerCase();
+  const shown=items.map((it,i)=>({it,i})).filter(({it})=>
+    !q||(it.title+" "+(it.from||"")+" "+it.brief).toLowerCase().includes(q));
+  list.innerHTML="";
+  $("vaultResultCount").textContent=shown.length+" of "+items.length+" saved brief(s) shown.";
+  if(!items.length){list.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🗄️</span><b>No saved briefs yet</b>Make a transfer brief above and tap “Save to vault” — it stays on this device only.</div>';return}
+  if(!shown.length){list.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🔍</span><b>No briefs match your search</b>Try different words, or clear the vault search.<div class="row"><button type="button" id="vaultEmptyClear">Clear vault search</button></div></div>';
+    $("vaultEmptyClear").onclick=()=>{$("vSearch").value="";vRender();$("vSearch").focus()};return}
+  const frag=document.createDocumentFragment();
+  shown.forEach(({it,i})=>{
+    const d=document.createElement("div");d.className="card";d.style.marginBottom="10px";
+    d.innerHTML="<h3></h3><div class='svc'></div><div class='row'><button type='button' data-open>Open</button><button type='button' data-copy>Copy</button><button type='button' data-history>History</button><button type='button' class='danger' data-del>Delete</button></div>";
+    d.querySelector("h3").textContent=it.title;
+    const histChars=it.versions.reduce((n,v)=>n+v.brief.length,0);
+    d.querySelector(".svc").textContent=new Date(it.at).toLocaleString()+" · local only · v"+it.versions.length+
+      (it.versions.length>1?" ("+it.versions.length+" versions, ~"+Math.max(1,Math.round(histChars/1024))+" KB history)":"");
+    d.querySelector("[data-open]").setAttribute("aria-label","Open brief "+it.title);
+    d.querySelector("[data-open]").onclick=()=>{$("vBrief").value=it.brief;$("vFrom").value=it.from||"";
+      vEditingId=it.id;vEditState();$("vBrief").focus()};
+    d.querySelector("[data-history]").setAttribute("aria-label","Version history for "+it.title);
+    d.querySelector("[data-history]").onclick=()=>openVaultHistory(it.id);
+    d.querySelector("[data-copy]").setAttribute("aria-label","Copy brief "+it.title);
+    d.querySelector("[data-copy]").onclick=()=>copyText(it.brief,"Brief copied. Paste it into the other profile.","Copy failed here — open the brief and copy it manually.");
+    d.querySelector("[data-del]").setAttribute("aria-label","Delete brief "+it.title);
+    d.querySelector("[data-del]").onclick=()=>{
+      if(!confirmIfNeeded("Delete this brief from this device?"))return;
+      const v=vLoad();if(vEditingId===it.id)vEditingId=null;
+      v.splice(i,1);vStore(v);vRender();vEditState();toast("Brief deleted");
+    };
+    frag.appendChild(d);
+  });
+  list.appendChild(frag);
+}
+$("vSearch").addEventListener("input",debounce(vRender));
+/* Simple line diff (LCS). PERF/safety cap: 600 lines per side. */
+function vaultDiffLines(oldText,newText){
+  const a=String(oldText).split("\n").slice(0,600),b=String(newText).split("\n").slice(0,600);
+  const dp=Array.from({length:a.length+1},()=>new Uint32Array(b.length+1));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+    dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[];let i=0,j=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){out.push({k:"ctx",line:a[i]});i++;j++}
+    else if(dp[i+1][j]>=dp[i][j+1]){out.push({k:"del",line:a[i]});i++}
+    else{out.push({k:"add",line:b[j]});j++}
+  }
+  while(i<a.length)out.push({k:"del",line:a[i++]});
+  while(j<b.length)out.push({k:"add",line:b[j++]});
+  return out;
+}
+function renderVaultDiff(item,versionIdx){
+  const box=$("vaultDiff");box.innerHTML="";
+  const latest=item.versions[item.versions.length-1],picked=item.versions[versionIdx];
+  if(!picked||picked===latest){box.textContent="That is the latest version — nothing to diff.";return}
+  const frag=document.createDocumentFragment();let changed=0;
+  vaultDiffLines(picked.brief,latest.brief).forEach(({k,line})=>{
+    if(k!=="ctx")changed++;
+    const sp=document.createElement("span");sp.className=k;
+    sp.textContent=(k==="add"?"+ ":k==="del"?"− ":"  ")+line;
+    frag.appendChild(sp);
+  });
+  if(!changed)box.textContent="No line differences from the latest version.";
+  else box.appendChild(frag);
+}
+let vaultHistoryId=null;
+function openVaultHistory(id){
+  const item=vLoad().find(x=>x.id===id);if(!item)return;
+  vaultHistoryId=id;
+  $("vaultHistoryTitle").textContent="Version history — "+item.title;
+  const histChars=item.versions.reduce((n,v)=>n+v.brief.length,0);
+  $("vaultHistoryMeta").textContent=item.versions.length+" version(s), newest first, stored only on this device "+
+    "(last "+VAULT_MAX_VERSIONS+" kept, ~"+Math.max(1,Math.round(histChars/1024))+" KB). Restoring adds a new latest version — history is never overwritten.";
+  $("vaultDiff").textContent="Pick “Diff vs latest” on a version above.";
+  $("vaultHistoryPrune").disabled=item.versions.length<=1;
+  const q=$("vaultHistorySearch").value.trim().toLowerCase();
+  const rows=[...item.versions].map((v,idx)=>({v,idx})).reverse()
+    .filter(({v})=>!q||v.brief.toLowerCase().includes(q));
+  $("vaultHistoryCount").textContent=rows.length+" of "+item.versions.length+" version(s) shown.";
+  const list=$("vaultHistoryList");list.innerHTML="";
+  if(!rows.length)list.innerHTML='<p class="note">No versions match that search.</p>';
+  const frag=document.createDocumentFragment();
+  rows.forEach(({v,idx})=>{
+    const row=document.createElement("div");row.className="macro-row";
+    const left=document.createElement("span");
+    left.innerHTML="<b></b><small></small>";
+    left.querySelector("b").textContent="v"+(idx+1)+(idx===item.versions.length-1?" (latest)":"");
+    left.querySelector("small").textContent=new Date(v.at).toLocaleString()+" · "+v.brief.length.toLocaleString()+
+      " characters"+(v.from?" · from "+v.from:"");
+    const btns=document.createElement("span");btns.className="row";btns.style.marginTop="0";
+    const mk=(label,fn,danger)=>{const b=document.createElement("button");b.type="button";
+      b.className="small"+(danger?" danger":"");b.textContent=label;
+      b.setAttribute("aria-label",label+" for version "+(idx+1)+" of "+item.title);b.onclick=fn;btns.appendChild(b)};
+    mk("View",()=>{$("vBrief").value=v.brief;$("vFrom").value=v.from||item.from||"";
+      vEditingId=item.id;vEditState();$("vaultHistoryDialog").close();
+      $("vault").scrollIntoView({behavior:scrollBehavior()});setTimeout(()=>$("vBrief").focus(),300)});
+    mk("Copy",()=>navigator.clipboard.writeText(v.brief)
+      .then(()=>toast("Version "+(idx+1)+" copied."))
+      .catch(()=>toast("Copy failed here — use View, then copy manually.")));
+    mk("Download .md",()=>{downloadText(
+      item.title.replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").slice(0,50)+"-v"+(idx+1)+".md",
+      "# "+item.title+" (v"+(idx+1)+")\n\n_Exported "+new Date().toLocaleString()+
+      " · Multi AI Switcher v"+APP_VERSION+" · local only, no passwords_\n\n"+v.brief+"\n",
+      "text/markdown;charset=utf-8");
+      toast("Version "+(idx+1)+" downloaded as Markdown.")});
+    mk("Diff vs latest",()=>renderVaultDiff(item,idx));
+    if(idx!==item.versions.length-1){
+      mk("Restore",()=>{
+        if(!confirmIfNeeded("Restore v"+(idx+1)+" as the new latest version? Current latest stays in history."))return;
+        const items=vLoad(),it=items.find(x=>x.id===item.id);if(!it)return;
+        it.versions.push({at:Date.now(),brief:v.brief,from:v.from||it.from});
+        it.versions=vaultPruneVersions(it.versions);it.brief=v.brief;it.at=Date.now();
+        vStore(items);vEditingId=it.id;$("vBrief").value=v.brief;
+        vRender();vEditState();openVaultHistory(it.id);
+        toast("Restored v"+(idx+1)+" as the new latest version (history kept).")});
+      mk("Delete version",()=>{
+        if(!confirmIfNeeded("Delete v"+(idx+1)+" from this device? The latest version is kept."))return;
+        const items=vLoad(),it=items.find(x=>x.id===item.id);if(!it)return;
+        it.versions.splice(idx,1);vStore(items);
+        vRender();openVaultHistory(it.id);toast("Version "+(idx+1)+" deleted.")},true);
+    }
+    row.append(left,btns);frag.appendChild(row);
+  });
+  list.appendChild(frag);
+  if(!$("vaultHistoryDialog").open)openDialog($("vaultHistoryDialog"),$("vaultHistorySearch"));
+}
+$("vaultHistorySearch").addEventListener("input",debounce(()=>{
+  if(vaultHistoryId&&$("vaultHistoryDialog").open)openVaultHistory(vaultHistoryId)}));
+$("vaultHistoryPrune").onclick=()=>{
+  const items=vLoad(),it=items.find(x=>x.id===vaultHistoryId);if(!it||it.versions.length<=1)return;
+  if(!confirmIfNeeded("Keep only the latest version of “"+it.title+"” and delete "+(it.versions.length-1)+" older version(s) from this device?"))return;
+  it.versions=[it.versions[it.versions.length-1]];vStore(items);
+  vRender();openVaultHistory(it.id);toast("History pruned — only the latest version remains.");
+};
+$("vaultHistoryClose").onclick=()=>$("vaultHistoryDialog").close();
+$("vMake").onclick=()=>{
+  const t=$("vText").value.trim();
+  if(!t){toast("Paste some conversation text first.");$("vText").focus();return}
+  vEditingId=null;vEditState();
+  $("vBrief").value=makeBrief(t,$("vFrom").value.trim(),{template:activeTemplate?TEMPLATES[activeTemplate].label:""});
+  statsBump(st=>st.briefsMade++);toast("Transfer brief ready — review it, then copy or save.");
+};
+function vSaveBrief(asNew){
+  const brief=$("vBrief").value.trim();
+  if(!brief){toast("Make a brief first.");return}
+  const from=$("vFrom").value.trim(),v=vLoad();
+  const existing=!asNew&&vEditingId?v.find(x=>x.id===vEditingId):null;
+  if(existing){
+    if(existing.brief===brief){toast("No changes since v"+existing.versions.length+" — nothing new to save.");return}
+    existing.versions.push({at:Date.now(),brief,from});
+    existing.versions=vaultPruneVersions(existing.versions);
+    existing.brief=brief;existing.from=from;existing.at=Date.now();
+    vStore([existing,...v.filter(x=>x.id!==existing.id)]);
+    vRender();vEditState();statsBump(st=>st.briefsSaved++);
+    toast("Saved as v"+existing.versions.length+" on this device only.");
+    return;
+  }
+  const item={id:uid(),title:(from||"Brief")+" — "+new Date().toLocaleDateString(),
+    from,brief,at:Date.now(),versions:[{at:Date.now(),brief,from}]};
+  v.unshift(item);vStore(v);vEditingId=item.id;
+  vRender();vEditState();statsBump(st=>st.briefsSaved++);
+  toast("Saved on this device only (v1).");
+}
+$("vSave").onclick=()=>vSaveBrief(false);
+$("vSaveNew").onclick=()=>vSaveBrief(true);
+$("vCopy").onclick=()=>{
+  const b=$("vBrief").value.trim();
+  if(!b){toast("Make a brief first.");return}
+  copyText(b,"Copied. Open the other profile and paste it as your first message.","Copy failed here — select the brief text and copy it manually.");
+};
+$("vShare").onclick=async()=>{
+  const b=$("vBrief").value.trim();
+  if(!b){toast("Make a brief first.");return}
+  if(navigator.share){try{await navigator.share({title:"Context transfer brief",text:b})}catch(e){}}
+  else toast("Share is not available here — use Copy brief instead.");
+};
+function downloadJSON(name,data){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),400); /* immediate revoke can cancel the download */
+}
+$("vExport").onclick=()=>{
+  const items=vLoad();
+  if(!items.length){importFail("vaultStatus","No saved briefs to export yet — make a brief and tap \u201CSave to vault\u201D first.");return}
+  downloadJSON("context-vault.json",items);
+  setStatus("vaultStatus","Vault exported: "+items.length+" brief(s) in context-vault.json.","ok");
+  toast("Vault JSON exported ("+items.length+" brief(s)).")};
+function downloadText(name,text,type){
+  const blob=new Blob([text],{type:type||"text/plain;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),400);
+}
+function vaultMarkdown(){
+  const items=vLoad(),current=$("vBrief").value.trim(),lines=[
+    "# Multi AI Switcher — Context Vault","",
+    "_Exported "+new Date().toLocaleString()+" · Multi AI Switcher v"+APP_VERSION+" · local device only · no passwords included_",""];
+  if(current&&!items.some(it=>it.brief===current)){
+    lines.push("## Current brief (unsaved)","","```text",current,"```","");
+  }
+  if(!items.length&&!current)lines.push("_No saved briefs yet._","");
+  items.forEach(it=>{
+    lines.push("## "+String(it.title||"Brief").replace(/\n/g," "),"",
+      "_"+new Date(it.at).toLocaleString()+(it.from?" · from "+it.from:"")+"_","",
+      "```text",String(it.brief||""),"```","");
+  });
+  return lines.join("\n");
+}
+$("vMarkdown").onclick=()=>{
+  if(!vLoad().length&&!$("vBrief").value.trim()){toast("No briefs to export yet — make or save one first.");return}
+  downloadText("context-vault.md",vaultMarkdown(),"text/markdown;charset=utf-8");
+  toast("Vault Markdown downloaded.");
+};
+$("vPrint").onclick=()=>{
+  const items=vLoad(),current=$("vBrief").value.trim();
+  if(!items.length&&!current){toast("No briefs to print yet — make or save one first.");return}
+  const area=$("printArea");area.innerHTML="";
+  const h=document.createElement("h1");h.textContent="Context Vault — transfer briefs";area.appendChild(h);
+  const meta=document.createElement("p");meta.className="pmeta";
+  meta.textContent="Printed "+new Date().toLocaleString()+" · Multi AI Switcher v"+APP_VERSION+" · local only, no passwords";
+  area.appendChild(meta);
+  const addBrief=(title,sub,body)=>{
+    const h2=document.createElement("h2");h2.textContent=title;area.appendChild(h2);
+    if(sub){const m=document.createElement("p");m.className="pmeta";m.textContent=sub;area.appendChild(m)}
+    const pre=document.createElement("pre");pre.textContent=body;area.appendChild(pre);
+  };
+  if(current&&!items.some(it=>it.brief===current))addBrief("Current brief (unsaved)","",current);
+  items.forEach(it=>addBrief(String(it.title||"Brief"),
+    new Date(it.at).toLocaleString()+(it.from?" · from "+it.from:""),String(it.brief||"")));
+  toast("Opening print view — choose “Save as PDF” there if you want a PDF.");
+  setTimeout(()=>window.print(),60);
+};
+/* Import a chat export (.txt/.md raw, or common JSON shapes) into the vault box. */
+function chatExportToText(data){
+  const one=m=>{
+    if(!m||typeof m!=="object")return "";
+    const role=String(m.role||m.author?.role||m.sender||m.from||"").trim();
+    let body="";
+    if(typeof m.content==="string")body=m.content;
+    else if(Array.isArray(m.content))body=m.content.map(c=>typeof c==="string"?c:(c&&c.text)||"").join("\n");
+    else if(typeof m.text==="string")body=m.text;
+    else if(m.content&&Array.isArray(m.content.parts))body=m.content.parts.filter(x=>typeof x==="string").join("\n");
+    else if(typeof m.message==="string")body=m.message;
+    body=body.trim();if(!body)return "";
+    const label=role?role.charAt(0).toUpperCase()+role.slice(1):"Message";
+    return label+": "+body;
+  };
+  if(typeof data==="string")return data;
+  if(Array.isArray(data)){
+    const joined=data.map(one).filter(Boolean).join("\n\n");
+    if(joined)return joined;
+    const conv=data.find(x=>x&&(x.mapping||x.messages||x.chat_messages));
+    if(conv)return chatExportToText(conv);
+  }
+  if(data&&typeof data==="object"){
+    for(const key of ["messages","chat_messages","conversation","history","turns"]){
+      if(Array.isArray(data[key])){
+        const joined=data[key].map(one).filter(Boolean).join("\n\n");
+        if(joined)return (data.title?"Title: "+data.title+"\n\n":"")+joined;
+      }
+    }
+    if(data.mapping&&typeof data.mapping==="object"){
+      const nodes=Object.values(data.mapping)
+        .filter(n=>n&&n.message)
+        .sort((a,b)=>(a.message.create_time||0)-(b.message.create_time||0));
+      const joined=nodes.map(n=>one(n.message)).filter(Boolean).join("\n\n");
+      if(joined)return (data.title?"Title: "+data.title+"\n\n":"")+joined;
+    }
+    if(typeof data.text==="string")return data.text;
+    if(typeof data.content==="string")return data.content;
+  }
+  return "";
+}
+$("vChatImportBtn").onclick=()=>$("vChatImport").click();
+$("vChatImport").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("vChatImportBtn");setBusy(btn,true);
+  try{
+    const raw=await readImportFile(f,3*1024*1024,[".txt",".md",".json"],"chat export");
+    let text=raw.trim();
+    if(/\.json$/i.test(f.name)||text.startsWith("{")||text.startsWith("[")){
+      const parsed=parseImportJSON(text,"chat export");
+      if(parsed.error&&/\.json$/i.test(f.name))throw new Error(parsed.error);
+      if(!parsed.error){
+        const extracted=chatExportToText(parsed.data);
+        if(extracted)text=extracted;
+        else throw new Error("No messages were found in that JSON — it does not look like a chat export. Try a .txt export, or paste the text manually. Nothing was changed.");
+      }
+    }
+    if(!text)throw new Error("That file looks empty — nothing was changed.");
+    const redacted=redactVaultSecrets(text),capped=redacted.slice(0,60000);
+    const existing=$("vText").value.trim();
+    if(existing&&existing!==capped&&!confirm(
+      "Replace the text already in the Vault box ("+existing.length.toLocaleString()+
+      " characters) with this import? Cancel keeps your current text."))
+      {setStatus("vaultStatus","Chat import cancelled — your current Vault text was kept.","ok");return}
+    $("vText").value=capped;
+    if(!$("vFrom").value.trim())$("vFrom").value=f.name.replace(/\.[^.]+$/,"").slice(0,60);
+    $("vault").scrollIntoView({behavior:scrollBehavior()});
+    const msg="Chat import loaded ("+capped.length.toLocaleString()+" characters, secrets redacted)"+
+      (redacted.length>capped.length?". Only the first 60,000 characters were kept — import the rest in a second part if you need it":"")+
+      ". Now tap \u201CMake transfer brief\u201D.";
+    setStatus("vaultStatus",msg,"ok");toast(msg);
+    setTimeout(()=>$("vMake").focus(),350);
+  }catch(err){importFail("vaultStatus",err.message);btn.focus()}
+  finally{setBusy(btn,false)}
+};
+$("vImportBtn").onclick=()=>$("vImport").click();
+$("vImport").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("vImportBtn");setBusy(btn,true);
+  try{
+    const raw=await readImportFile(f,5*1024*1024,[".json"],"vault file");
+    const parsed=parseImportJSON(raw,"vault file");
+    if(parsed.error)throw new Error(parsed.error);
+    const data=parsed.data;
+    if(!Array.isArray(data)){
+      const hint=data&&Array.isArray(data.profiles)
+        ?" That looks like a full backup — use \u201CImport all JSON\u201D in Settings instead."
+        :data&&(Array.isArray(data.prompts)||Array.isArray(data.items))
+        ?" That looks like a prompt pack — use \u201CImport prompt pack JSON\u201D in the library instead.":"";
+      throw new Error("That JSON is not a vault file (a vault export is a list of briefs)."+hint+" Nothing was changed.");
+    }
+    if(!data.length)throw new Error("That vault file contains no briefs, so importing it would empty your vault — not imported. Nothing was changed.");
+    const incoming=vaultNormalize(data);
+    if(!incoming.length)throw new Error("None of the "+data.length+" item(s) in that file look like saved briefs (each needs brief text) — not imported. Nothing was changed.");
+    const skipped=data.length-incoming.length,current=vLoad();
+    if(current.length&&!confirm(
+      "Replace your "+current.length+" saved brief(s) on this device with the "+
+      incoming.length+" brief(s) in this file? This cannot be undone — export your current vault first if unsure. Cancel keeps everything."))
+      {setStatus("vaultStatus","Vault import cancelled — your "+current.length+" saved brief(s) were kept.","ok");return}
+    try{vStore(incoming)}catch(_){
+      throw new Error("Could not save the imported vault — this browser's storage may be full. Your previous briefs were kept.")}
+    vEditingId=null;vEditState();vRender();
+    const msg="Vault imported: "+incoming.length+" brief(s)"+
+      (skipped?"; "+skipped+" invalid item(s) skipped":"")+".";
+    setStatus("vaultStatus",msg,"ok");toast(msg);
+  }catch(err){importFail("vaultStatus",err.message);btn.focus()}
+  finally{setBusy(btn,false)}
+};
+
+/* ---------- prompt & snippet library (local only, CRUD/search/copy) ---------- */
+const libKey="mas_library";
+function libraryLoad(){
+  try{const v=JSON.parse(localStorage.getItem(libKey)||"[]");
+    return Array.isArray(v)?v.filter(x=>x&&typeof x.title==="string"&&typeof x.body==="string"):[];
+  }catch(e){return []}
+}
+const librarySave=v=>localStorage.setItem(libKey,JSON.stringify(v));
+if(localStorage.getItem(libKey)===null){
+  librarySave([
+    {id:uid(),kind:"prompt",title:"Explain step by step, then quiz me",tags:["study"],
+     body:"Explain {{topic}} step by step in simple words with one real example. Then quiz me with 3 questions, one at a time, and wait for my answer.",at:Date.now()},
+    {id:uid(),kind:"prompt",title:"Code review checklist",tags:["coding"],
+     body:"Review this {{language}} code for bugs, edge cases and readability. List issues by severity first, then show the smallest safe fix:\n\n{{code}}",at:Date.now()},
+    {id:uid(),kind:"snippet",title:"Polite follow-up",tags:["writing"],
+     body:"Hi {{name}}, just following up on this — please let me know if you need anything else from my side. Thank you!",at:Date.now()}
+  ]);
+}
+let libEditingId=null,libFilter="all";
+const libVars=body=>[...new Set([...String(body).matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)].map(m=>m[1].trim()))];
+function libCopy(item){
+  let text=item.body;
+  for(const v of libVars(text)){
+    const answer=prompt("Fill in {{"+v+"}} for “"+item.title+"”:","");
+    if(answer===null){toast("Copy cancelled.");return}
+    text=text.split("{{"+v+"}}").join(answer)
+      .replace(new RegExp("\\{\\{\\s*"+v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*\\}\\}","g"),()=>answer);
+  }
+  navigator.clipboard.writeText(text)
+    .then(()=>{statsBump(st=>st.copies++);toast("Copied “"+item.title+"” — paste it into any profile.")})
+    .catch(()=>toast("Copy failed here — open Edit and copy the text manually."));
+}
+function libEdit(item){
+  libEditingId=item.id;
+  $("libKind").value=item.kind;$("libTitle").value=item.title;
+  $("libTags").value=(item.tags||[]).join(", ");$("libBody").value=item.body;
+  $("libSave").textContent="Save changes";$("libCancelEdit").hidden=false;
+  libCharCount();$("library").scrollIntoView({behavior:scrollBehavior()});
+  setTimeout(()=>$("libTitle").focus(),300);
+}
+function libResetForm(){
+  libEditingId=null;$("libTitle").value="";$("libTags").value="";$("libBody").value="";
+  $("libSave").textContent="Save to library";$("libCancelEdit").hidden=true;libCharCount();
+}
+function libCharCount(){
+  const n=$("libBody").value.length,vars=libVars($("libBody").value);
+  $("libCharCount").textContent=n?n.toLocaleString()+" characters"+(vars.length?" · variables: "+vars.map(v=>"{{"+v+"}}").join(" "):""):"";
+}
+$("libBody").addEventListener("input",debounce(libCharCount,80));
+$("libCancelEdit").onclick=libResetForm;
+$("libSave").onclick=()=>{
+  const title=$("libTitle").value.trim(),body=$("libBody").value.trim();
+  if(!title){toast("Give it a title first.");$("libTitle").focus();return}
+  if(!body){toast("Write the prompt/snippet text first.");$("libBody").focus();return}
+  if(looksSecret(title+"\n"+body)){toast("That looks like it contains a password or key — remove it before saving. The library is plain local text.");
+    $("libBody").focus();return}
+  const item={id:libEditingId||uid(),kind:$("libKind").value,title:title.slice(0,70),
+    tags:[...new Set($("libTags").value.split(",").map(t=>t.trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5),
+    body:body.slice(0,8000),at:Date.now()};
+  const items=libraryLoad();
+  const idx=items.findIndex(x=>x.id===item.id);
+  if(idx>=0)items[idx]=item;else items.unshift(item);
+  librarySave(items);libResetForm();renderLibrary();renderStats();
+  toast((idx>=0?"Updated “":"Saved “")+title+"” in your local library.");
+};
+document.querySelectorAll("[data-lib-filter]").forEach(b=>{
+  b.onclick=()=>{libFilter=b.dataset.libFilter;
+    document.querySelectorAll("[data-lib-filter]").forEach(x=>
+      x.setAttribute("aria-pressed",String(x===b)));
+    renderLibrary()};
+});
+$("libSearch").addEventListener("input",debounce(renderLibrary));
+function renderLibrary(){
+  const box=$("libList");if(!box)return;
+  const q=$("libSearch").value.trim().toLowerCase(),items=libraryLoad();
+  const shown=items.filter(it=>(libFilter==="all"||it.kind===libFilter)&&
+    (!q||(it.title+" "+(it.tags||[]).join(" ")+" "+it.body).toLowerCase().includes(q)));
+  box.innerHTML="";
+  $("libraryResultCount").textContent=shown.length+" of "+items.length+" library item(s) shown.";
+  if(!items.length){box.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">📚</span><b>Library is empty</b>Save your first reusable prompt or snippet above, or import a prompt pack below.</div>';return}
+  if(!shown.length){box.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🔍</span><b>Nothing matches</b>Try different search words, or clear the search and filter.<div class="row"><button type="button" id="libEmptyClear">Clear search &amp; filter</button></div></div>';
+    $("libEmptyClear").onclick=()=>{$("libSearch").value="";libFilter="all";
+      document.querySelectorAll("[data-lib-filter]").forEach(b=>
+        b.setAttribute("aria-pressed",String(b.dataset.libFilter==="all")));
+      renderLibrary();$("libSearch").focus()};return}
+  const frag=document.createDocumentFragment();
+  shown.forEach((it,i)=>{
+    const d=document.createElement("article");d.className="lib-card";d.style.setProperty("--i",Math.min(i,8));
+    d.innerHTML='<span class="kind-badge"></span><h3 style="margin:0"></h3><div class="tags"></div>'+
+      '<p class="lib-body"></p><div class="vars"></div>'+
+      '<div class="row"><button type="button" class="primary small" data-copy>Copy</button>'+
+      '<button type="button" class="small" data-edit>Edit</button><button type="button" class="small" data-dupe>Duplicate</button>'+
+      '<button type="button" class="small danger" data-del>Delete</button></div>';
+    const badge=d.querySelector(".kind-badge");
+    badge.textContent=it.kind;badge.classList.toggle("snippet",it.kind==="snippet");
+    d.querySelector("h3").textContent=it.title;
+    const tw=d.querySelector(".tags");
+    (it.tags||[]).forEach(t=>{const sp=document.createElement("span");sp.className="tag";sp.textContent="#"+t;tw.appendChild(sp)});
+    d.querySelector(".lib-body").textContent=it.body;
+    const vars=libVars(it.body);
+    d.querySelector(".vars").textContent=vars.length?"Variables: "+vars.map(v=>"{{"+v+"}}").join("  "):"";
+    d.querySelector("[data-copy]").setAttribute("aria-label","Copy "+it.kind+" "+it.title);
+    d.querySelector("[data-copy]").onclick=()=>libCopy(it);
+    d.querySelector("[data-edit]").setAttribute("aria-label","Edit "+it.title);
+    d.querySelector("[data-edit]").onclick=()=>libEdit(it);
+    d.querySelector("[data-dupe]").setAttribute("aria-label","Duplicate "+it.title);
+    d.querySelector("[data-dupe]").onclick=()=>{
+      const items2=libraryLoad();
+      items2.unshift(Object.assign({},it,{id:uid(),title:(it.title+" (copy)").slice(0,70),at:Date.now()}));
+      librarySave(items2);renderLibrary();renderStats();toast("Duplicated “"+it.title+"”.");
+    };
+    d.querySelector("[data-del]").setAttribute("aria-label","Delete "+it.title);
+    d.querySelector("[data-del]").onclick=()=>{
+      if(!confirmIfNeeded("Delete “"+it.title+"” from this device's library?"))return;
+      librarySave(libraryLoad().filter(x=>x.id!==it.id));
+      if(libEditingId===it.id)libResetForm();
+      renderLibrary();renderStats();toast("Deleted “"+it.title+"”.");
+    };
+    frag.appendChild(d);
+  });
+  box.appendChild(frag);
+}
+
+/* ---------- prompt packs: schema-v1 JSON, merge-import, dedupe ----------
+   Export shape: {schemaVersion:1,name,description,author,prompts:[{id,title,
+   body,kind,tags}]} plus app/appVersion/exportedAt metadata. Import also
+   accepts legacy packs ({items:[...]} or a bare array). Anything that looks
+   like a secret is skipped, never imported or exported. */
+const PACK_MAX_ITEMS=200,LIBRARY_MAX_ITEMS=1000;
+const packSlug=(title,used)=>{
+  let base=String(title||"prompt").toLowerCase().replace(/[^a-z0-9]+/g,"-")
+    .replace(/^-+|-+$/g,"").slice(0,56)||"prompt";
+  let slug=base,n=2;
+  while(used.has(slug))slug=base.slice(0,60)+"-"+(n++);
+  used.add(slug);return slug;
+};
+const packPlaceholdersValid=body=>{
+  const opens=(body.match(/\{\{/g)||[]).length,closes=(body.match(/\}\}/g)||[]).length;
+  const valid=(body.match(/\{\{\s*[A-Za-z][A-Za-z0-9_]*\s*\}\}/g)||[]).length;
+  return opens===closes&&opens===valid;
+};
+function packNormalizeItem(x){
+  if(!x||typeof x.title!=="string"||typeof x.body!=="string")return null;
+  const title=x.title.trim().slice(0,70),body=x.body.trim().slice(0,8000);
+  if(!title||!body||!packPlaceholdersValid(body))return null;
+  const tags=Array.isArray(x.tags)
+    ?[...new Set(x.tags.map(t=>String(t).trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5):[];
+  if(x.kind==="macro"&&!tags.includes("macro"))tags.push("macro");
+  return {id:uid(),kind:x.kind==="snippet"?"snippet":"prompt",title,tags,body,at:Date.now()};
+}
+$("packExport").onclick=()=>{
+  const scope=$("packScope").value;
+  const all=libraryLoad().filter(it=>scope==="all"||it.kind===scope);
+  if(!all.length){toast("Nothing to pack for that scope — save a prompt or snippet first.");return}
+  const safe=all.filter(it=>!looksSecret(it.title+"\n"+it.body));
+  const skipped=all.length-safe.length;
+  if(!safe.length){toast("Every selected item looks like it contains a secret — nothing exported. Remove secrets first.");return}
+  const items=safe.slice(0,PACK_MAX_ITEMS),used=new Set();
+  const name=($("packName").value.trim()||"My prompt pack").slice(0,80);
+  downloadJSON("prompt-pack.json",{schemaVersion:1,name,
+    description:"Exported from Multi AI Switcher v"+APP_VERSION+" — local library, no passwords or keys.",
+    author:"",app:"multi-ai-switcher",appVersion:APP_VERSION,exportedAt:new Date().toISOString(),
+    prompts:items.map(it=>({id:packSlug(it.title,used),title:it.title,
+      /* normalize {{my topic}} -> {{my_topic}} so packs round-trip through import validation */
+      body:it.body.replace(/\{\{\s*([^{}]+?)\s*\}\}/g,(m,name)=>{
+        const clean=name.trim().replace(/[^A-Za-z0-9_]+/g,"_").replace(/^([0-9])/,"_$1");
+        return "{{"+(clean||"value")+"}}"}),
+      kind:it.kind,tags:it.tags||[]}))});
+  const notes=[items.length+" item(s) exported"];
+  if(safe.length>items.length)notes.push("capped at "+PACK_MAX_ITEMS);
+  if(skipped)notes.push(skipped+" secret-looking item(s) left out");
+  setStatus("packStatus","Pack “"+name+"”: "+notes.join("; ")+".","ok");
+  toast("Prompt pack exported ("+items.length+" items).");
+};
+$("packImportBtn").onclick=()=>$("packImport").click();
+$("packImport").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("packImportBtn");setBusy(btn,true);
+  try{
+    const raw=await readImportFile(f,2*1024*1024,[".json"],"prompt pack");
+    const parsed=parseImportJSON(raw,"prompt pack");
+    if(parsed.error)throw new Error(parsed.error);
+    const data=parsed.data;
+    let rawItems=null,packName="";
+    if(Array.isArray(data))rawItems=data; /* legacy bare array */
+    else if(data&&Array.isArray(data.prompts)){
+      if(typeof data.schemaVersion==="number"&&data.schemaVersion>1)
+        throw new Error("That pack uses schema version "+data.schemaVersion+
+          ", newer than this app understands (version 1) — update the app to import it. Nothing was changed.");
+      if(data.schemaVersion!==1)
+        throw new Error("That pack is missing a valid schemaVersion (expected 1), so it was not imported. Nothing was changed.");
+      rawItems=data.prompts;packName=String(data.name||"").slice(0,80);
+    }else if(data&&Array.isArray(data.items)){ /* legacy v1.2 pack */
+      if(data.type&&data.type!=="prompt-pack")
+        throw new Error("That JSON is a \u201C"+String(data.type).slice(0,40)+
+          "\u201D file, not a prompt pack — not imported. Nothing was changed.");
+      rawItems=data.items;packName=String(data.name||"").slice(0,80);
+    }else{
+      const hint=data&&Array.isArray(data.profiles)
+        ?" That looks like a full backup — use \u201CImport all JSON\u201D in Settings instead.":"";
+      throw new Error("That JSON is not a prompt pack (expected a \u201Cprompts\u201D list)."+hint+" Nothing was changed.");
+    }
+    if(!rawItems.length)throw new Error("That prompt pack contains no items — nothing was changed.");
+    let invalid=0,secrets=0;
+    const incoming=[];
+    rawItems.slice(0,PACK_MAX_ITEMS).forEach(x=>{
+      if(x&&typeof x.body==="string"&&looksSecret(String(x.title||"")+"\n"+x.body)){secrets++;return}
+      const item=packNormalizeItem(x);
+      if(item)incoming.push(item);else invalid++;
+    });
+    if(!incoming.length)throw new Error("No usable items in that pack ("+invalid+
+      " invalid, "+secrets+" secret-looking) — each item needs a title and body text. Nothing was changed.");
+    const existing=libraryLoad();
+    const seen=new Set(existing.map(x=>x.kind+"\n"+x.title+"\n"+x.body));
+    const fresh=incoming.filter(x=>{const k=x.kind+"\n"+x.title+"\n"+x.body;
+      if(seen.has(k))return false;seen.add(k);return true});
+    const room=Math.max(0,LIBRARY_MAX_ITEMS-existing.length);
+    const added=fresh.slice(0,room);
+    try{librarySave([...added,...existing].slice(0,LIBRARY_MAX_ITEMS))}
+    catch(_){throw new Error("Could not save the imported pack — this browser's storage may be full. Your library was kept as it was.")}
+    renderLibrary();renderStats();
+    const dupes=incoming.length-fresh.length,overflow=fresh.length-added.length;
+    const parts=[added.length+" new imported"];
+    if(dupes)parts.push(dupes+" duplicate(s) skipped");
+    if(invalid)parts.push(invalid+" invalid skipped");
+    if(secrets)parts.push(secrets+" secret-looking skipped");
+    if(overflow)parts.push(overflow+" over the "+LIBRARY_MAX_ITEMS+"-item library cap");
+    if(rawItems.length>PACK_MAX_ITEMS)parts.push("pack capped at "+PACK_MAX_ITEMS+" items");
+    const msg=(packName?"Pack \u201C"+packName+"\u201D: ":"Prompt pack: ")+parts.join("; ")+".";
+    setStatus("packStatus",msg,added.length?"ok":"error");
+    toast(msg,added.length?undefined:"error");
+  }catch(err){importFail("packStatus",err.message);btn.focus()}
+  finally{setBusy(btn,false)}
+};
+
+/* ---------- global search: profiles + vault + library ---------- */
+function focusGlobalSearch(){
+  $("globalSearchSection").scrollIntoView({behavior:scrollBehavior(),block:"start"});
+  setTimeout(()=>{$("globalSearch").focus();$("globalSearch").select()},300);
+}
+$("topSearchBtn").onclick=focusGlobalSearch;
+$("globalClear").onclick=()=>{$("globalSearch").value="";renderGlobalSearch();$("globalSearch").focus()};
+function renderGlobalSearch(){
+  const box=$("globalResults"),q=$("globalSearch").value.trim().toLowerCase();
+  box.innerHTML="";
+  if(q.length<2){
+    const p=document.createElement("p");p.className="note";
+    p.textContent=profiles.length+" profiles · "+vLoad().length+" vault briefs · "+
+      libraryLoad().length+" library items on this device. Type 2+ characters to search all of them.";
+    box.appendChild(p);return;
+  }
+  let total=0;
+  const group=(title,rows)=>{
+    if(!rows.length)return;total+=rows.length;
+    const g=document.createElement("div");g.className="result-group";
+    const h=document.createElement("h3");h.textContent=title+" ("+rows.length+")";g.appendChild(h);
+    const frag=document.createDocumentFragment();
+    rows.slice(0,6).forEach(r=>{
+      const b=document.createElement("button");b.className="result";
+      b.innerHTML="<span><b></b><small></small></span><span aria-hidden='true'>›</span>";
+      b.querySelector("b").textContent=r.title;
+      b.querySelector("small").textContent=r.sub;
+      b.setAttribute("aria-label",r.actionLabel);
+      b.onclick=r.action;frag.appendChild(b);
+    });
+    g.appendChild(frag);box.appendChild(g);
+  };
+  group("Profiles",profiles
+    .filter(p=>(p.name+" "+p.svc+" "+(p.tags||[]).join(" ")+" "+(p.notes||"")).toLowerCase().includes(q))
+    .map(p=>({title:p.name,sub:p.svc+" · "+relTime(p.lastOpened)+" · "+healthOf(p).label,
+      actionLabel:"Open profile "+p.name+" on the official "+p.svc+" site",
+      action:()=>openProfile(p)})));
+  group("Context Vault briefs",vLoad()
+    .filter(it=>(it.title+" "+(it.from||"")+" "+it.brief).toLowerCase().includes(q))
+    .map(it=>({title:it.title,sub:new Date(it.at).toLocaleString()+" · "+it.brief.replace(/\s+/g," ").slice(0,110)+"…",
+      actionLabel:"Load vault brief "+it.title,
+      action:()=>{$("vBrief").value=it.brief;$("vFrom").value=it.from||"";vEditingId=it.id;vEditState();
+        $("vault").scrollIntoView({behavior:scrollBehavior()});setTimeout(()=>$("vBrief").focus(),350);
+        toast("Brief loaded in the Vault.")}})));
+  group("Prompts & snippets",libraryLoad()
+    .filter(it=>(it.title+" "+(it.tags||[]).join(" ")+" "+it.body).toLowerCase().includes(q))
+    .map(it=>({title:it.title,sub:it.kind+" · "+it.body.replace(/\s+/g," ").slice(0,110)+"…",
+      actionLabel:"Copy "+it.kind+" "+it.title,
+      action:()=>libCopy(it)})));
+  announce(total?total+" search result(s) across profiles, vault and library."
+    :"No search results.");
+  if(!total){
+    const d=document.createElement("div");d.className="empty";
+    d.innerHTML='<span class="empty-ico" aria-hidden="true">🔍</span><b>No matches</b><span class="empty-msg"></span>'+
+      '<div class="row"><button type="button" id="globalEmptyClear">Clear global search</button></div>';
+    d.querySelector(".empty-msg").textContent=
+      "Nothing in profiles, vault or library matches \u201C"+$("globalSearch").value.trim()+
+      "\u201D. Try fewer letters, or check the spelling.";
+    box.appendChild(d);
+    $("globalEmptyClear").onclick=()=>{$("globalSearch").value="";renderGlobalSearch();$("globalSearch").focus()};
+  }
+}
+$("globalSearch").addEventListener("input",debounce(renderGlobalSearch));
+$("globalSearch").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const first=$("globalResults").querySelector(".result");if(first)first.click()}
+  if(e.key==="Escape"){$("globalSearch").value="";renderGlobalSearch()}
+});
+
+/* ---------- statistics reset + swipe/edge gestures ---------- */
+$("statReset").onclick=()=>{
+  if(!confirmIfNeeded("Reset local statistics counts to zero? Profiles, vault and library are not touched."))return;
+  localStorage.removeItem("mas_stats");renderStats();toast("Statistics reset.");
+};
+$("edgeHandle").onclick=openDrawer;
+let touchStart=null;
+document.addEventListener("touchstart",e=>{
+  const t=e.changedTouches[0];
+  touchStart={x:t.clientX,y:t.clientY,edge:t.clientX<=30,
+    inDrawer:$("drawer").contains(e.target)};
+},{passive:true});
+document.addEventListener("touchend",e=>{
+  if(!touchStart||!settings.gestures)return;
+  const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
+  if(Math.abs(dy)<80){
+    if(touchStart.edge&&dx>55&&!$("drawer").classList.contains("open"))openDrawer();
+    else if(touchStart.inDrawer&&dx<-55)closeDrawer();
+  }
+  touchStart=null;
+},{passive:true});
+
+/* ---------- keyboard macros: user-defined, local only, conflict-guarded ---------- */
+const macroKey="mas_macros";
+const MACRO_BUILTINS=new Set(["/","?","v","m","p","t","s","g","f","1","2","3","4","5","6","7","8","9",
+  "escape","tab","enter"," ","backspace","delete"]);
+const MACRO_BROWSER=new Set(["ctrl+k","ctrl+w","ctrl+t","ctrl+n","ctrl+q","ctrl+r","ctrl+l",
+  "ctrl+shift+i","ctrl+shift+j","ctrl+shift+c","ctrl+shift+t","ctrl+shift+n","alt+f4","meta+q","meta+w"]);
+function macrosLoad(){
+  try{const v=JSON.parse(localStorage.getItem(macroKey)||"[]");
+    return Array.isArray(v)?v.filter(m=>m&&typeof m.keys==="string"&&
+      ["switch","vault","copyBrief"].includes(m.action)).slice(0,24):[]}
+  catch(e){return []}
+}
+const macrosSave=v=>localStorage.setItem(macroKey,JSON.stringify(v.slice(0,24)));
+function normalizeMacroKeys(raw){
+  const input=String(raw||"").trim().toLowerCase().replace(/\s*\+\s*/g,"+").replace(/,/g," ");
+  if(!input)return {error:"Type a shortcut first, e.g. ctrl+shift+1 or x v."};
+  if(input.includes("+")){
+    const parts=input.split("+").filter(Boolean);
+    const mods={control:"ctrl",cmd:"meta",command:"meta",option:"alt"};
+    const key=parts[parts.length-1];
+    const modList=[...new Set(parts.slice(0,-1).map(m=>mods[m]||m))];
+    if(modList.some(m=>!["ctrl","alt","shift","meta"].includes(m)))
+      return {error:"Unknown modifier — use ctrl, alt, shift or meta."};
+    if(!/^([a-z0-9]|f([1-9]|1[0-2]))$/.test(key))
+      return {error:"End the shortcut with one letter, digit or F-key, e.g. ctrl+shift+1."};
+    if(!modList.length)return {error:"Use + only with a modifier, e.g. ctrl+shift+1."};
+    const order=["ctrl","alt","shift","meta"];
+    return {keys:[...order.filter(m=>modList.includes(m)),key].join("+")};
+  }
+  const tokens=input.split(/\s+/).filter(Boolean);
+  if(tokens.length>3)return {error:"A sequence can be at most 3 keys, e.g. x v."};
+  if(tokens.some(k=>!/^([a-z0-9]|f([1-9]|1[0-2])|\/|\?)$/.test(k)))
+    return {error:"Sequence keys must be single letters/digits, e.g. x v."};
+  return {keys:tokens.join(" ")};
+}
+function macroConflict(keys,existing){
+  if(MACRO_BROWSER.has(keys))return "That shortcut is reserved by the browser/app (e.g. Ctrl+K) — pick another.";
+  const tokens=keys.split(" ");
+  if(tokens.length===1&&!keys.includes("+")&&MACRO_BUILTINS.has(keys))
+    return "“"+keys+"” is already a built-in shortcut — pick another key.";
+  if(tokens.length>1&&MACRO_BUILTINS.has(tokens[0]))
+    return "A sequence cannot start with built-in “"+tokens[0]+"” (it would fire first) — start with a free key like x or q.";
+  if(keys.startsWith("shift+")&&MACRO_BUILTINS.has(keys.slice(6)))
+    return "Shift+"+keys.slice(6).toUpperCase()+" clashes with the built-in “"+keys.slice(6)+"” shortcut.";
+  for(const m of existing){
+    if(m.keys===keys)return "That shortcut already runs another macro.";
+    if(m.keys.startsWith(keys+" ")||keys.startsWith(m.keys+" "))
+      return "That sequence overlaps macro “"+m.keys+"” (one is a prefix of the other).";
+  }
+  return "";
+}
+function macroLabel(m){
+  if(m.action==="vault")return "Open Context Vault";
+  if(m.action==="copyBrief")return "Copy current brief";
+  const p=profiles.find(x=>x.id===m.profileId);
+  return "Switch to "+(p?p.name:"(deleted profile)");
+}
+function renderMacros(){
+  const list=$("macroList");if(!list)return;
+  const macros=macrosLoad();list.innerHTML="";
+  if(!macros.length)list.innerHTML='<p class="note">No macros yet — add your first below.</p>';
+  macros.forEach(m=>{
+    const row=document.createElement("div");row.className="macro-row";
+    const left=document.createElement("span");
+    const kbd=document.createElement("kbd");kbd.textContent=m.keys;
+    const small=document.createElement("small");small.textContent=macroLabel(m);
+    left.append(kbd,small);
+    const del=document.createElement("button");del.className="small danger";del.textContent="Delete";
+    del.setAttribute("aria-label","Delete macro "+m.keys+" ("+macroLabel(m)+")");
+    del.onclick=()=>{macrosSave(macrosLoad().filter(x=>x.id!==m.id));renderMacros();
+      toast("Macro "+m.keys+" deleted.")};
+    row.append(left,del);list.appendChild(row);
+  });
+  const sel=$("macroProfile"),keep=sel.value;sel.innerHTML="";
+  profiles.forEach(p=>{const o=document.createElement("option");o.value=p.id;
+    o.textContent=(p.favorite?"★ ":"")+p.name+" ("+p.svc+")";sel.appendChild(o)});
+  if([...sel.options].some(o=>o.value===keep))sel.value=keep;
+  $("macroProfile").disabled=$("macroAction").value!=="switch"||!profiles.length;
+}
+$("macroAction").onchange=renderMacros;
+$("macroAdd").onclick=()=>{
+  const norm=normalizeMacroKeys($("macroKeys").value);
+  const hint=$("macroHint");
+  if(norm.error){hint.textContent="⚠ "+norm.error;$("macroKeys").focus();return}
+  const macros=macrosLoad();
+  if(macros.length>=24){hint.textContent="⚠ Macro limit reached (24). Delete one first.";return}
+  const conflict=macroConflict(norm.keys,macros);
+  if(conflict){hint.textContent="⚠ "+conflict;$("macroKeys").focus();return}
+  const action=$("macroAction").value;
+  if(action==="switch"&&!profiles.some(p=>p.id===$("macroProfile").value)){
+    hint.textContent="⚠ Pick a profile for this switch macro first.";return}
+  macros.push({id:uid(),keys:norm.keys,action,
+    profileId:action==="switch"?$("macroProfile").value:null});
+  macrosSave(macros);$("macroKeys").value="";hint.textContent="";
+  renderMacros();toast("Macro added: "+norm.keys+" → "+macroLabel(macros[macros.length-1]));
+};
+/* Record mode captures one combo/single key; sequences are typed (e.g. "x v"). */
+let macroRecording=false;
+function eventCombo(e){
+  let key="";
+  if(/^Key[A-Z]$/.test(e.code))key=e.code.slice(3).toLowerCase();
+  else if(/^Digit[0-9]$/.test(e.code))key=e.code.slice(5);
+  else if(/^F([1-9]|1[0-2])$/.test(e.code))key=e.code.toLowerCase();
+  else if(e.key&&e.key.length===1)key=e.key.toLowerCase();
+  if(!key)return "";
+  const mods=[];
+  if(e.ctrlKey)mods.push("ctrl");if(e.altKey)mods.push("alt");
+  if(e.shiftKey)mods.push("shift");
+  if(e.metaKey)mods.push("meta");
+  const order=["ctrl","alt","shift","meta"];
+  return [...order.filter(m=>mods.includes(m)),key].join("+");
+}
+$("macroRecord").onclick=()=>{
+  macroRecording=!macroRecording;
+  $("macroRecord").setAttribute("aria-pressed",String(macroRecording));
+  $("macroRecord").textContent=macroRecording?"■ Press keys… (Esc cancels)":"● Record shortcut";
+  $("macroHint").textContent=macroRecording?"Press the shortcut now. For a sequence, type it instead, e.g. x v.":"";
+};
+document.addEventListener("keydown",e=>{
+  if(!macroRecording)return;
+  if(["Control","Alt","Shift","Meta"].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();macroRecording=false;
+  $("macroRecord").setAttribute("aria-pressed","false");
+  $("macroRecord").textContent="● Record shortcut";
+  if(e.key==="Escape"){$("macroHint").textContent="Recording cancelled.";return}
+  const combo=eventCombo(e);
+  if(combo){$("macroKeys").value=combo;
+    const conflict=macroConflict(combo,macrosLoad());
+    $("macroHint").textContent=conflict?"⚠ "+conflict:"Recorded "+combo+" — now choose the action and tap Add macro."}
+},true);
+let macroSeqBuffer=[],macroSeqTimer=null;
+function runMacro(m){
+  if(m.action==="vault"){$("vault").scrollIntoView({behavior:scrollBehavior()});
+    setTimeout(()=>$("vText").focus(),350);announce("Context Vault opened by macro "+m.keys)}
+  else if(m.action==="copyBrief"){
+    const b=$("vBrief").value.trim();
+    if(!b){toast("Macro "+m.keys+": no brief yet — make one in the Vault first.");
+      $("vault").scrollIntoView({behavior:scrollBehavior()});return}
+    navigator.clipboard.writeText(b)
+      .then(()=>toast("Brief copied by macro "+m.keys+"."))
+      .catch(()=>toast("Copy failed here — use the Copy brief button."))}
+  else{const p=profiles.find(x=>x.id===m.profileId);
+    if(p)openProfile(p);else toast("Macro "+m.keys+" points to a deleted profile — update it in Settings.")}
+}
+/* Returns true when the key was consumed by a macro (or a partial sequence). */
+function handleMacroKey(e){
+  const macros=macrosLoad();if(!macros.length)return false;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey){
+    const combo=eventCombo(e);
+    const m=macros.find(x=>x.keys===combo);
+    if(m){e.preventDefault();runMacro(m);return true}
+    return false;
+  }
+  const key=e.key.length===1?e.key.toLowerCase()
+    :(/^F([1-9]|1[0-2])$/.test(e.key)?e.key.toLowerCase():null);
+  if(!key)return false;
+  const candidate=[...macroSeqBuffer,key].join(" ");
+  const exact=macros.find(x=>x.keys===candidate);
+  const partial=macros.some(x=>x.keys.startsWith(candidate+" "));
+  if(exact&&!partial){
+    e.preventDefault();macroSeqBuffer=[];clearTimeout(macroSeqTimer);runMacro(exact);return true;
+  }
+  if(partial){
+    e.preventDefault();macroSeqBuffer.push(key);
+    clearTimeout(macroSeqTimer);
+    macroSeqTimer=setTimeout(()=>{macroSeqBuffer=[]},1000);
+    announce("Macro sequence: "+candidate+" …");
+    return true;
+  }
+  macroSeqBuffer=[];
+  return false;
+}
+
+/* ---------- backup export / import (PIN hash never included) ---------- */
+$("backupExport").onclick=()=>{
+  try{
+    /* Allowlist-copy every section: stray fields (e.g. a password field
+       planted by a crafted import) can never ride along in an export. */
+    const cleanSettings={accent:settings.accent,density:settings.density,
+      confirmClear:!!settings.confirmClear,sort:settings.sort,
+      fontSize:settings.fontSize,reminderDays:settings.reminderDays,
+      gestures:settings.gestures!==false};
+    downloadJSON("multi-ai-switcher-backup.json",
+      {app:"multi-ai-switcher",version:4,appVersion:APP_VERSION,exportedAt:new Date().toISOString(),
+       profiles:profiles.map(migrate).filter(Boolean),activeId,vault:vLoad(),
+       library:libraryLoad().map(x=>({id:x.id,kind:x.kind==="snippet"?"snippet":"prompt",
+         title:String(x.title).slice(0,70),
+         tags:Array.isArray(x.tags)?x.tags.map(t=>String(t).toLowerCase().slice(0,20)).slice(0,5):[],
+         body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now()})),
+       stats:statsLoad(),settings:cleanSettings,macros:macrosLoad()});
+    setStatus("backupStatus","Backup exported: "+profiles.length+" profile(s), "+
+      vLoad().length+" brief(s), "+libraryLoad().length+" library item(s). PIN not included.","ok");
+    toast("Backup exported (PIN not included)");
+  }catch(_){importFail("backupStatus","Backup export failed in this browser — nothing was changed. Try again, or export the vault and prompt pack separately.")}
+};
+$("backupImportBtn").onclick=()=>$("backupImport").click();
+$("backupImport").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("backupImportBtn");setBusy(btn,true);
+  try{
+    const raw=await readImportFile(f,10*1024*1024,[".json"],"backup");
+    const parsed=parseImportJSON(raw,"backup");
+    if(parsed.error)throw new Error(parsed.error);
+    const data=parsed.data;
+    if(Array.isArray(data))throw new Error("That JSON is a list, not a full backup — a vault export goes in \u201CImport vault JSON\u201D and a prompt pack in the library. Nothing was changed.");
+    if(!data||typeof data!=="object"||!Array.isArray(data.profiles))
+      throw new Error("That file is not a valid Multi AI Switcher backup (no profiles list found). Nothing was changed.");
+    if(data.app&&data.app!=="multi-ai-switcher")
+      throw new Error("That backup belongs to \u201C"+String(data.app).slice(0,40)+"\u201D, not Multi AI Switcher — not imported. Nothing was changed.");
+    if(typeof data.version==="number"&&data.version>4)
+      throw new Error("That backup is version "+data.version+", newer than this app understands (version 4) — update the app to import it. Nothing was changed.");
+    /* Precompute and validate EVERYTHING before touching current data,
+       so a bad section can never leave a half-imported mix behind. */
+    const seenIds=new Set();
+    const newProfiles=data.profiles.slice(0,200).map(migrate).filter(Boolean).map(pr=>{
+      if(seenIds.has(pr.id))pr.id=uid(); /* duplicate ids would break switching/macros */
+      seenIds.add(pr.id);return pr});
+    const skippedProfiles=data.profiles.length-newProfiles.length;
+    if(!newProfiles.length)throw new Error("That backup contains no usable profiles ("+
+      data.profiles.length+" item(s), none with a known service and name) — importing it would wipe your profiles, so it was not imported. Nothing was changed.");
+    const newActive=newProfiles.some(pr=>pr.id===data.activeId)?data.activeId:newProfiles[0].id;
+    const newVault=Array.isArray(data.vault)?vaultNormalize(data.vault):null;
+    let newSettings=null;
+    if(data.settings&&typeof data.settings==="object"&&!Array.isArray(data.settings)){
+      /* Allowlist-copy: never Object.assign raw backup JSON into settings
+         (a crafted "__proto__"/extra key would persist and re-export). */
+      const incoming={};
+      ["accent","density","confirmClear","sort","fontSize","reminderDays","gestures"]
+        .forEach(k=>{if(k in data.settings)incoming[k]=data.settings[k]});
+      newSettings=Object.assign({},settings,incoming);
+      newSettings.confirmClear=newSettings.confirmClear!==false;
+      if(!/^#[0-9a-f]{6}$/i.test(newSettings.accent))newSettings.accent="#7fc7a5";
+      if(![90,100,110,120].includes(Number(newSettings.fontSize)))newSettings.fontSize=100;
+      if(![0,3,7,14,30].includes(Number(newSettings.reminderDays)))newSettings.reminderDays=7;
+      newSettings.gestures=newSettings.gestures!==false;
+      if(!["manual","recent","name","favorites","opens"].includes(newSettings.sort))newSettings.sort="manual";
+      delete newSettings.lang;
+      if(!["compact","comfortable"].includes(newSettings.density))newSettings.density="comfortable";
+    }
+    const seenLibIds=new Set();
+    const newLibrary=Array.isArray(data.library)?data.library.slice(0,LIBRARY_MAX_ITEMS)
+      .filter(x=>x&&typeof x.title==="string"&&typeof x.body==="string")
+      .map(x=>{let id=typeof x.id==="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(x.id)?x.id:uid();
+        while(seenLibIds.has(id))id=uid();seenLibIds.add(id);
+        return {id,kind:x.kind==="snippet"?"snippet":"prompt",
+        title:String(x.title).slice(0,70),
+        tags:Array.isArray(x.tags)?x.tags.map(t=>String(t).toLowerCase().slice(0,20)).slice(0,5):[],
+        body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now()}}):null;
+    let newStats=null;
+    if(data.stats&&typeof data.stats==="object"){
+      const clean={opens:0,switches:0,briefsMade:0,briefsSaved:0,copies:0,perService:{},perDay:{}};
+      ["opens","switches","briefsMade","briefsSaved","copies"].forEach(k=>{
+        clean[k]=Math.max(0,Math.floor(Number(data.stats[k])||0))});
+      if(data.stats.perService&&typeof data.stats.perService==="object")
+        Object.keys(SERVICES).forEach(svc=>{
+          clean.perService[svc]=Math.max(0,Math.floor(Number(data.stats.perService[svc])||0))});
+      if(data.stats.perDay&&typeof data.stats.perDay==="object"){
+        const cutoff=dayKey(new Date(Date.now()-366*86400000));
+        Object.entries(data.stats.perDay).forEach(([d,v])=>{
+          if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d<cutoff||!v||typeof v!=="object")return;
+          const perProfile={};
+          if(v.perProfile&&typeof v.perProfile==="object")
+            Object.entries(v.perProfile).slice(0,200).forEach(([id,n])=>{
+              perProfile[String(id).slice(0,40)]=Math.max(0,Math.floor(Number(n)||0))});
+          clean.perDay[d]={opens:Math.max(0,Math.floor(Number(v.opens)||0)),
+            switches:Math.max(0,Math.floor(Number(v.switches)||0)),perProfile,perService:{}};
+        });
+      }
+      newStats=clean;
+    }
+    let newMacros=null;
+    if(Array.isArray(data.macros)){
+      const accepted=[];
+      data.macros.slice(0,24).forEach(m=>{
+        if(!m||typeof m.keys!=="string"||!["switch","vault","copyBrief"].includes(m.action))return;
+        const norm=normalizeMacroKeys(m.keys);
+        if(norm.error||macroConflict(norm.keys,accepted))return;
+        if(m.action==="switch"&&!newProfiles.some(pr=>pr.id===m.profileId))return;
+        accepted.push({id:uid(),keys:norm.keys,action:m.action,
+          profileId:m.action==="switch"?m.profileId:null});
+      });
+      newMacros=accepted;
+    }
+    const summary=newProfiles.length+" profile(s)"+
+      (newVault?", "+newVault.length+" vault brief(s)":"")+
+      (newLibrary?", "+newLibrary.length+" library item(s)":"")+
+      (skippedProfiles?" ("+skippedProfiles+" invalid profile(s) will be skipped)":"");
+    /* Replace-all always confirms with a summary, even if the
+       clear/delete confirm setting is off — this overwrites everything. */
+    if(!confirm("Replace everything on this device ("+profiles.length+" profile(s), "+
+      vLoad().length+" brief(s), "+libraryLoad().length+" library item(s)) with this backup: "+
+      summary+"? This cannot be undone — export a backup of the current data first if unsure."))
+      {setStatus("backupStatus","Backup import cancelled — nothing was changed.","ok");return}
+    /* Snapshot for rollback: if any write fails (e.g. storage full),
+       restore the exact previous state instead of a half-import. */
+    const keys=["mas_profiles","mas_active_id","mas_vault","mas_library","mas_settings","mas_stats","mas_macros"];
+    const snapshot=keys.map(k=>[k,localStorage.getItem(k)]);
+    const prev={profiles,activeId,settings};
+    try{
+      profiles=newProfiles;activeId=newActive;
+      if(newVault){vStore(newVault);vEditingId=null}
+      if(newSettings){settings=newSettings;saveSettings()}
+      if(newLibrary)librarySave(newLibrary);
+      if(newStats)localStorage.setItem("mas_stats",JSON.stringify(newStats));
+      if(newMacros)macrosSave(newMacros);
+      save();
+    }catch(_){
+      profiles=prev.profiles;activeId=prev.activeId;settings=prev.settings;
+      snapshot.forEach(([k,v])=>{try{
+        if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(__){}});
+      applySettings();render();vRender();vEditState();renderLibrary();renderGlobalSearch();renderMacros();
+      throw new Error("Backup import failed while saving (this browser's storage may be full) — your previous data was restored, nothing was changed.");
+    }
+    render();vRender();vEditState();renderLibrary();renderGlobalSearch();renderMacros();
+    const msg="Backup imported: "+summary+".";
+    setStatus("backupStatus",msg,"ok");toast(msg);
+  }catch(err){importFail("backupStatus",err.message);btn.focus()}
+  finally{setBusy(btn,false)}
+};
+
+/* ---------- PIN lock: salted hash only, never the PIN itself ---------- */
+const PIN_PBKDF2_ITERATIONS=120000;
+async function pinHash(pin,salt){
+  const input=salt+":"+pin;
+  if(window.crypto&&crypto.subtle&&window.isSecureContext){
+    /* PBKDF2, not a single fast SHA-256: a 4-8 digit PIN hash that leaks
+       (e.g. copied localStorage) should be expensive to brute-force. */
+    const key=await crypto.subtle.importKey("raw",
+      new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+    const buf=await crypto.subtle.deriveBits(
+      {name:"PBKDF2",salt:new TextEncoder().encode(salt),
+       iterations:PIN_PBKDF2_ITERATIONS,hash:"SHA-256"},key,256);
+    return "pbkdf2:"+PIN_PBKDF2_ITERATIONS+":"+
+      [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  let h1=0x811c9dc5,h2=0x01000193; /* fallback only where WebCrypto is unavailable */
+  for(let r=0;r<5000;r++)for(let i=0;i<input.length;i++){
+    h1=Math.imul(h1^input.charCodeAt(i),0x01000193)>>>0;
+    h2=Math.imul(h2+input.charCodeAt(i)+r,0x85ebca6b)>>>0;
+  }
+  return "fnv:"+h1.toString(16)+h2.toString(16);
+}
+const pinIsSet=()=>!!localStorage.getItem("mas_pin_hash");
+async function legacyPinHash(pin,salt){
+  const input=salt+":"+pin;
+  if(window.crypto&&crypto.subtle&&window.isSecureContext){
+    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(input));
+    return "sha256:"+[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+  return fnvPinHash(pin,salt);
+}
+function fnvPinHash(pin,salt){
+  const input=salt+":"+pin;
+  let h1=0x811c9dc5,h2=0x01000193;
+  for(let r=0;r<5000;r++)for(let i=0;i<input.length;i++){
+    h1=Math.imul(h1^input.charCodeAt(i),0x01000193)>>>0;
+    h2=Math.imul(h2+input.charCodeAt(i)+r,0x85ebca6b)>>>0;
+  }
+  return "fnv:"+h1.toString(16)+h2.toString(16);
+}
+async function pinMatches(pin){
+  const salt=localStorage.getItem("mas_pin_salt")||"";
+  const stored=localStorage.getItem("mas_pin_hash")||"";
+  if(stored.startsWith("pbkdf2:"))return (await pinHash(pin,salt))===stored;
+  /* Legacy single-hash PIN: verify once, then upgrade in place. Both
+     legacy shapes are tried, so a PIN set without WebCrypto (fnv:) still
+     verifies if the page later gains a secure context. */
+  const legacyOk=(await legacyPinHash(pin,salt))===stored||
+    stored.startsWith("fnv:")&&fnvPinHash(pin,salt)===stored;
+  if(!legacyOk)return false;
+  await storePin(pin);
+  return true;
+}
+async function storePin(pin){
+  const salt=(window.crypto&&crypto.getRandomValues)
+    ?[...crypto.getRandomValues(new Uint8Array(16))]
+      .map(b=>b.toString(16).padStart(2,"0")).join("")
+    :uid()+uid();
+  localStorage.setItem("mas_pin_salt",salt);
+  localStorage.setItem("mas_pin_hash",await pinHash(pin,salt));
+  refreshPinUI();
+}
+function refreshPinUI(){
+  $("pinStatus").textContent=pinIsSet()
+    ?"PIN lock is ON. Only a salted hash is stored on this device — never the PIN itself, and never any account password."
+    :"No PIN set. A PIN only locks this app's screen — it is not your account password, and only a salted hash of it is stored on this device, never the PIN itself.";
+  $("pinNewLabel").textContent=pinIsSet()?"Current PIN (first box) / new PIN goes in second box":"New PIN (4–8 digits)";
+  $("pinSet").textContent=pinIsSet()?"Change PIN":"Set PIN";
+  $("pinLockNow").disabled=!pinIsSet();
+  $("pinRemove").disabled=!pinIsSet();
+}
+const validPin=p=>/^[0-9]{4,8}$/.test(p);
+$("pinSet").onclick=async()=>{
+  const first=$("pinNew").value.trim(),second=$("pinConfirm").value.trim();
+  if(pinIsSet()){
+    if(!(await pinMatches(first))){toast("Current PIN is wrong.");return}
+    if(!validPin(second)){toast("New PIN must be 4–8 digits (second box).");return}
+    await storePin(second);toast("PIN changed.");
+  }else{
+    if(!validPin(first)){toast("PIN must be 4–8 digits.");return}
+    if(first!==second){toast("PINs do not match.");return}
+    await storePin(first);toast("PIN lock is on.");
+  }
+  $("pinNew").value="";$("pinConfirm").value="";
+};
+$("pinRemove").onclick=async()=>{
+  if(!(await pinMatches($("pinNew").value.trim()))){toast("Type your current PIN in the first box to remove it.");return}
+  localStorage.removeItem("mas_pin_hash");localStorage.removeItem("mas_pin_salt");
+  localStorage.removeItem("mas_pin_fails");localStorage.removeItem("mas_pin_locked_until");
+  $("pinNew").value="";$("pinConfirm").value="";refreshPinUI();toast("PIN removed.");
+};
+function lockApp(){
+  if(!pinIsSet())return;
+  $("lock").classList.add("open");setBackgroundInert(true);
+  $("lockError").textContent="";$("pinEntry").value="";
+  setTimeout(()=>$("pinEntry").focus(),50);
+}
+$("pinLockNow").onclick=lockApp;
+async function tryUnlock(){
+  const lockedUntil=Number(localStorage.getItem("mas_pin_locked_until"))||0;
+  if(Date.now()<lockedUntil){
+    $("lockError").textContent="Too many wrong PINs — wait "+
+      Math.ceil((lockedUntil-Date.now())/1000)+"s and try again.";return;
+  }
+  if(await pinMatches($("pinEntry").value.trim())){
+    localStorage.removeItem("mas_pin_fails");
+    localStorage.removeItem("mas_pin_locked_until");
+    $("lock").classList.remove("open");setBackgroundInert(false);$("pinEntry").value="";
+    maybeOnboard();
+  }else{
+    const fails=(Number(localStorage.getItem("mas_pin_fails"))||0)+1;
+    localStorage.setItem("mas_pin_fails",String(fails));
+    if(fails>=3)localStorage.setItem("mas_pin_locked_until",
+      String(Date.now()+Math.min(60000,5000*Math.pow(2,fails-3))));
+    $("lockError").textContent="Wrong PIN — try again.";$("pinEntry").select();
+  }
+}
+$("pinUnlock").onclick=tryUnlock;
+$("pinEntry").addEventListener("keydown",e=>{if(e.key==="Enter")tryUnlock()});
+
+/* ---------- help + onboarding ---------- */
+function openHelp(){openDialog($("helpDialog"),$("helpClose"))}
+$("helpClose").onclick=()=>$("helpDialog").close();
+$("showHelp").onclick=openHelp;
+$("drawerHelp").onclick=()=>{closeDrawer();openHelp()};
+const TOUR=[
+  {ico:"👤",title:"Add your profiles",body:"Add a profile for each account you own — Muse, ChatGPT, Claude, Gemini. Give it a color, an initial, and tags like <b>work</b> or <b>study</b> to filter with chips. Reorder anytime with ↑ ↓."},
+  {ico:"🛡️",title:"Login only on the official site",body:"This app has <b>no password box</b> and stores no passwords, ever. Opening a profile takes you to muse.ai, chatgpt.com, claude.ai or gemini.google.com, where you log in officially."},
+  {ico:"⚡",title:"Switch in one tap",body:"Use the ☰ drawer, the <b>★ Pinned favorites</b> row, Quick switch, keys <kbd>1</kbd>–<kbd>9</kbd>, or double-tap a card. Star a profile to pin it, add a local note in Edit (never a password), press <kbd>f</kbd> to pin the active profile and <kbd>?</kbd> for all shortcuts."},
+  {ico:"🗄️",title:"Context Vault",body:"Switching accounts loses the chat — paste it (or import a chat export file), pick a template, and copy the clean transfer brief into the other profile. Export it as Markdown or print/PDF anytime."},
+  {ico:"⌕",title:"Search, library & health",body:"Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to search profiles, briefs, prompts and snippets at once. Save reusable prompts in the library, swipe from the left edge for the drawer, and watch each card's <b>session-age health</b> — local last-opened times only, never credentials."}
+];
+let tourStep=0;
+function renderTour(){
+  const st=TOUR[tourStep];
+  $("tourBody").innerHTML='<span class="tour-ico" aria-hidden="true">'+st.ico+"</span><b></b><p class='note' style='font-size:14px'></p>";
+  $("tourBody").querySelector("b").textContent=st.title;
+  $("tourBody").querySelector("p").innerHTML=st.body;
+  $("tourBody").style.animation="none";void $("tourBody").offsetWidth;$("tourBody").style.animation="";
+  $("tourDots").innerHTML=TOUR.map((_,i)=>'<span class="tour-dot'+(i===tourStep?" on":"")+'"></span>').join("");
+  $("tourStepLabel").textContent="Step "+(tourStep+1)+" of "+TOUR.length;
+  $("tourBack").disabled=tourStep===0;
+  $("tourSkip").style.visibility=tourStep===TOUR.length-1?"hidden":"visible";
+  $("onboardingDone").textContent=tourStep===TOUR.length-1?"Got it — start ✓":"Next →";
+}
+function openTour(){tourStep=0;renderTour();
+  openDialog($("onboardingDialog"),$("onboardingDone"))}
+function endTour(){localStorage.setItem("mas_onboarded","1");$("onboardingDialog").close()}
+function maybeOnboard(){
+  if(!localStorage.getItem("mas_onboarded"))openTour();
+}
+$("onboardingDone").onclick=()=>{
+  if(tourStep<TOUR.length-1){tourStep++;renderTour()}else endTour();
+};
+$("tourBack").onclick=()=>{if(tourStep>0){tourStep--;renderTour()}};
+$("tourSkip").onclick=endTour;
+$("showOnboarding").onclick=openTour;
+
+/* ---------- keyboard shortcuts ---------- */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Tab"&&$("lock").classList.contains("open")){trapTab($("lock"),e);return}
+  if(e.key==="Tab"&&$("drawer").classList.contains("open")){trapTab($("drawer"),e);return}
+  if(e.key==="Escape"){closeDrawer();return} /* dialogs close on Esc natively; lock screen never does */
+  if($("lock").classList.contains("open"))return;
+  if((e.ctrlKey||e.metaKey)&&(e.key==="k"||e.key==="K")){e.preventDefault();focusGlobalSearch();return}
+  const t=e.target;
+  const typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"||t.isContentEditable);
+  if(!typing&&!document.querySelector("dialog[open]")&&handleMacroKey(e))return;
+  if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="/"){e.preventDefault();$("profileSearch").focus();$("profileSearch").select()}
+  else if(e.key==="?"){e.preventDefault();openHelp()}
+  else if(e.key==="v"||e.key==="V"){$("vault").scrollIntoView({behavior:scrollBehavior()});setTimeout(()=>$("vText").focus(),350)}
+  else if(e.key==="m"||e.key==="M"){$("drawer").classList.contains("open")?closeDrawer():openDrawer()}
+  else if(e.key==="p"||e.key==="P"){$("library").scrollIntoView({behavior:scrollBehavior()});setTimeout(()=>$("libSearch").focus(),350)}
+  else if(e.key==="t"||e.key==="T"){$("stats").scrollIntoView({behavior:scrollBehavior()})}
+  else if(e.key==="s"||e.key==="S"){$("settings").scrollIntoView({behavior:scrollBehavior()})}
+  else if(e.key==="f"||e.key==="F"){
+    const p=profiles.find(x=>x.id===activeId);
+    if(p)toggleFavorite(p);else toast("No active profile to pin yet.");
+  }
+  else if(e.key==="g"||e.key==="G"){
+    const opts=filterOptions(),i=opts.findIndex(o=>o.value===activeFilter);
+    setFilter(opts[(i+1)%opts.length].value);
+  }
+  else if(/^[1-9]$/.test(e.key)){
+    const p=visibleProfiles()[Number(e.key)-1];
+    if(p)openProfile(p);else toast("No profile in slot "+e.key);
+  }
+});
+
+/* ---------- init ---------- */
+applySettings();render();vRender();vEditState();renderLibrary();renderGlobalSearch();libCharCount();refreshPinUI();renderMacros();
+setTimeout(()=>document.body.classList.add("settled"),700); /* entrance stagger once, then calm re-renders */
+if("IntersectionObserver" in window&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  const revealIO=new IntersectionObserver(entries=>entries.forEach(en=>{
+    if(en.isIntersecting){en.target.classList.add("in");revealIO.unobserve(en.target)}
+  }),{threshold:0.08});
+  document.querySelectorAll(".reveal").forEach(el=>revealIO.observe(el));
+}else document.querySelectorAll(".reveal").forEach(el=>el.classList.add("in"));
+if(pinIsSet())lockApp();else maybeOnboard();
+</script>
+</body>
+</html>

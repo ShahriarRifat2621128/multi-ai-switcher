@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-accent="mint">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Multi AI Switcher</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" id="skipLink" href="#homeView" data-i18n="skipToProfiles">Skip to profiles</a>
+<div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
+
+<div class="topbar">
+  <button class="hamburger" id="menuBtn" type="button" aria-label="Open account switcher menu" data-i18n-aria="openMenu" aria-controls="drawer" aria-expanded="false">&#9776;</button>
+  <b>Multi AI Switcher</b>
+  <nav class="topbar-nav" aria-label="Main" data-i18n-aria="mainNav">
+    <button class="topbar-btn" id="homeBtn" type="button" data-i18n="profiles">Profiles</button>
+    <button class="topbar-btn" id="vaultBtn" type="button" data-i18n="contextVault">Context Vault</button>
+  </nav>
+  <span class="active-name" id="activeName"></span>
+</div>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<aside class="drawer" id="drawer" aria-label="Account switcher" data-i18n-aria="accountSwitcher" aria-hidden="true" inert>
+  <h2 data-i18n="switchAccount">Switch account</h2>
+  <p class="note" data-i18n="switchHint">Tap a profile to switch. Login stays on the official site.</p>
+  <input id="search" type="search" placeholder="Search name, group, tag or note  (Ctrl+K)" data-i18n-placeholder="searchPlaceholder" aria-label="Search profiles by name, group, tag or note" data-i18n-aria="searchProfiles" autocomplete="off">
+  <div id="groupChips" class="chips" role="group" aria-label="Filter by group" data-i18n-aria="filterByGroup"></div>
+  <div id="favoritesBox" hidden>
+    <h3 class="drawer-sub" data-i18n="favorites">Favorites</h3>
+    <div id="favoriteProfiles" class="drawer-profiles" role="group" aria-label="Favorite profiles" data-i18n-aria="favoriteProfiles"></div>
+  </div>
+  <div id="recentBox" hidden>
+    <h3 class="drawer-sub" data-i18n="recent">Recent</h3>
+    <div id="recentProfiles" class="drawer-profiles" role="group" aria-label="Recent profiles" data-i18n-aria="recentProfiles"></div>
+  </div>
+  <h3 class="drawer-sub" id="allProfilesLabel" data-i18n="allProfiles">All profiles</h3>
+  <div id="drawerProfiles" class="drawer-profiles" role="group" aria-label="Profiles" data-i18n-aria="profiles"></div>
+  <p class="note" id="drawerEmpty" hidden data-i18n="noSearchMatch">No profiles match your search.</p>
+  <button class="drawer-link" id="drawerAdd" type="button" data-i18n="addProfilePlus">+&nbsp; Add profile</button>
+  <hr>
+  <button class="drawer-link" id="drawerVault" type="button" data-i18n="contextVault">Context Vault</button>
+  <button class="drawer-link" id="drawerHome" type="button" data-i18n="allProfiles">All profiles</button>
+  <button class="drawer-link" id="drawerTour" type="button" data-i18n="replayTour">Replay welcome tour</button>
+  <p class="note shortcuts">Shortcuts: Ctrl+Tab cycle recent &middot; Ctrl+Shift+Tab back &middot; Ctrl+` previous &middot; Ctrl+1&ndash;9 switch &middot; Ctrl+K search &middot; Ctrl+B menu &middot; Esc close</p>
+  <p class="note shield-note" data-i18n="noPasswordsEver">No passwords in this app. Ever.</p>
+</aside>
+
+<main id="homeView" class="view" tabindex="-1">
+  <header>
+    <h1>Multi AI Switcher</h1>
+    <p class="sub" data-i18n="homeSub">Switch between your own Muse, ChatGPT, Claude and Gemini accounts &mdash; without ever typing a password into this app.</p>
+    <span class="shield" data-i18n="shieldLine">No account-password fields &nbsp;&middot;&nbsp; No password storage &nbsp;&middot;&nbsp; Official login pages only</span>
+  </header>
+
+  <h2 class="sr-only" data-i18n="profiles">Profiles</h2>
+  <div id="homeChips" class="chips" role="group" aria-label="Filter profiles by group" data-i18n-aria="filterProfilesByGroup"></div>
+  <div class="grid" id="grid"></div>
+  <p class="note" id="homeEmpty" hidden data-i18n="homeEmpty">No profiles yet. Add your first profile &mdash; you will log in on the official site when you open it. No password is asked here.</p>
+  <p class="note" id="homeFilterEmpty" hidden data-i18n="homeFilterEmpty">No profiles in this group / search yet.</p>
+
+  <section aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle" data-i18n="appearance">Appearance &amp; accessibility</h2>
+    <p class="note" data-i18n="appearanceNote">Matte black stays; pick an accent. Settings live on this device only.</p>
+    <div class="chips" id="accentChips" role="group" aria-label="Accent colour" data-i18n-aria="accentColour"></div>
+    <div class="row">
+      <button id="motionBtn" type="button" aria-pressed="false" data-i18n="reduceMotion">Reduce motion</button>
+      <button id="textBtn" type="button" aria-pressed="false" data-i18n="largerText">Larger text</button>
+      <button id="tourBtn" type="button" data-i18n="replayTour">Replay welcome tour</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="backupTitle">
+    <h2 id="backupTitle" data-i18n="backupTitle">Backup &mdash; metadata + vault only</h2>
+    <p class="note">Exports profile names, services, groups, tags, <b>notes, favorites</b>, settings, keyboard macros and Context Vault briefs as one JSON file.
+    <b>No passwords, cookies or sessions</b> are (or can be) included &mdash; after importing on another device you sign in again on each official site.
+    Never put a password in a profile note, because notes are part of the backup.</p>
+    <div class="row">
+      <button class="primary" id="backupExport" type="button" data-i18n="exportBackup">Export backup JSON</button>
+      <button id="backupImportBtn" type="button" data-i18n="importBackup">Import backup&hellip;</button>
+      <input type="file" id="backupImport" accept="application/json" hidden aria-label="Choose a backup JSON file" data-i18n-aria="chooseBackup">
+    </div>
+  </section>
+
+  <section aria-labelledby="safetyTitle">
+    <h2 id="safetyTitle" data-i18n="howSafe">How it stays safe</h2>
+    <ul>
+      <li><span class="ok">This app never sees your password.</span> There is no password box anywhere in the app. Opening a profile loads the <b>official website</b> (muse.ai, chatgpt.com, claude.ai, gemini.google.com) and you log in there.</li>
+      <li><span class="ok">Each profile is isolated.</span> Every profile runs in its own session partition (cookies/storage), like a separate browser profile. Profile A can never see Profile B's login.</li>
+      <li><span class="ok">Official hosts only.</span> Profile pages can only navigate to that service's official hosts; other links open in your system browser.</li>
+      <li><span class="ok">Clear anytime.</span> &ldquo;Clear data&rdquo; wipes that profile's cookies and session completely.</li>
+      <li><span class="no">No free-limit bypass.</span> This only switches between accounts you own. It does not create fake accounts or multiply free quota.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limitsTitle">
+    <h2 id="limitsTitle" data-i18n="honestLimits">Honest limits</h2>
+    <ul>
+      <li>Some official sites may block or limit sign-in inside an embedded browser (Google sign-in is the most common). If a login fails here, use your regular browser for that profile.</li>
+      <li>Each service's own terms still apply to your accounts.</li>
+      <li>Only the 4 most recently used profiles stay loaded in memory; older ones reload the official site when reopened (your login normally survives in its partition).</li>
+      <li>Start-at-login (auto-launch) works in the installed Windows/macOS app only; on Linux use your desktop's autostart settings. It is off unless you turn it on.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="vaultView" class="view" role="region" aria-labelledby="vaultTitle" tabindex="-1" hidden>
+  <section class="vault">
+    <h2 id="vaultTitle" data-i18n="vaultTitle">Context Vault &mdash; move context between accounts</h2>
+    <p class="note">Switching accounts loses the conversation. Paste your chat text or a summary here,
+    and the app makes a clean <b>transfer brief</b> you can copy into another profile.
+    Everything stays on this device only &mdash; nothing is uploaded, and no account is scraped.
+    Obvious passwords/keys in your paste are redacted automatically &mdash; still, never paste a password.</p>
+    <label for="vFrom" data-i18n="fromProfile">From profile / service</label>
+    <input id="vFrom" placeholder="e.g. Muse &mdash; Main" maxlength="60" autocomplete="off">
+    <label for="vText" data-i18n="pasteConversation">Paste conversation text or summary</label>
+    <textarea id="vText" rows="7" placeholder="Paste the important part of your conversation here..."></textarea>
+    <div class="row">
+      <button class="primary" id="vMake" type="button" data-i18n="makeBrief">Make transfer brief</button>
+      <button id="vSave" type="button" data-i18n="saveToVault">Save to vault</button>
+    </div>
+    <label for="vBrief" data-i18n="transferBrief">Transfer brief (edit before copying)</label>
+    <textarea id="vBrief" rows="9" placeholder="Your brief will appear here: goal, decisions, files, links, next steps, blockers, open questions."></textarea>
+    <div class="row">
+      <button class="primary" id="vCopy" type="button" data-i18n="copyBrief">Copy brief</button>
+      <button id="vExport" type="button" data-i18n="exportVaultJson">Export vault JSON</button>
+      <button id="vImportBtn" type="button" data-i18n="importJson">Import JSON</button>
+      <input type="file" id="vImport" accept="application/json" hidden aria-label="Choose a vault JSON file" data-i18n-aria="chooseVaultFile">
+    </div>
+    <h3 class="saved-title" data-i18n="savedBriefs">Saved briefs (this device only)</h3>
+    <div id="vList"></div>
+  </section>
+</div>
+
+<!-- Shown behind the native profile view; the profile page covers this area. -->
+<div id="profilePlaceholder" hidden>
+  <p class="note" data-i18n="loadingOfficial">Loading the official site&hellip; use the &#9776; menu (Ctrl+B) or Ctrl+Tab to switch profiles.</p>
+</div>
+
+<dialog id="profileDialog" aria-labelledby="dialogTitle" aria-describedby="dialogNote">
+  <h2 id="dialogTitle">Add profile</h2>
+  <p class="note" id="dialogNote">Give it a name like &ldquo;Muse &mdash; Personal&rdquo;. You'll log in on the official site when you open it. No password is asked here.</p>
+  <label for="svc" data-i18n="service">Service</label>
+  <select id="svc">
+    <option value="Muse">Muse</option>
+    <option value="ChatGPT">ChatGPT</option>
+    <option value="Claude">Claude</option>
+    <option value="Gemini">Gemini</option>
+  </select>
+  <label for="pname" data-i18n="profileName">Profile name</label>
+  <input id="pname" placeholder="e.g. Muse &mdash; Personal" maxlength="60" autocomplete="off">
+  <label for="pgroup" data-i18n="groupOptional">Group (optional)</label>
+  <input id="pgroup" placeholder="e.g. Study, Work, Personal" maxlength="40" list="groupList" autocomplete="off">
+  <datalist id="groupList"></datalist>
+  <label for="ptags" data-i18n="tagsOptional">Tags (optional, comma separated)</label>
+  <input id="ptags" placeholder="e.g. coding, exams" maxlength="120" autocomplete="off">
+  <label for="pnote" data-i18n="profileNote">Private note (optional)</label>
+  <textarea id="pnote" rows="3" maxlength="500" placeholder="e.g. Exam prep account &mdash; renews in June" aria-describedby="pnoteHint"></textarea>
+  <p class="note field-hint" id="pnoteHint" data-i18n="profileNoteHint">Stored on this device and included in backup exports. Never write a password here.</p>
+  <label class="check"><input type="checkbox" id="pfavorite"> <span data-i18n="favorite">Favorite</span></label>
+  <label class="check"><input type="checkbox" id="ppinned"> <span data-i18n="pinToTop">Pin to top</span></label>
+  <div class="row dialog-row">
+    <button class="primary" id="saveBtn" type="button">Add profile</button>
+    <button id="cancelBtn" type="button" data-i18n="cancel">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="tourDialog" aria-labelledby="tourTitle" aria-describedby="tourBody">
+  <p class="note" id="tourStep">Step 1 of 3</p>
+  <h2 id="tourTitle">Welcome</h2>
+  <p id="tourBody" class="tour-body"></p>
+  <div class="row dialog-row">
+    <button id="tourBack" type="button" data-i18n="back">Back</button>
+    <button class="primary" id="tourNext" type="button">Next</button>
+    <button id="tourSkip" type="button" data-i18n="skipTour">Skip tour</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

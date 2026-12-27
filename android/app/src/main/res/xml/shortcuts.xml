@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static app shortcuts (long-press the app icon). Dynamic shortcuts
+     for the top profiles are added at runtime by AppShortcuts, and any
+     profile can be pinned to the home screen from its menu. Every
+     shortcut opens MainActivity first, so the optional app PIN still
+     gates access. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="vault"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="Context Vault"
+        android:shortcutLongLabel="Open Context Vault">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shahriarrifat.multiaiswitcher"
+            android:targetClass="com.shahriarrifat.multiaiswitcher.MainActivity">
+            <extra android:name="openSection" android:value="vault" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="prompts"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="Prompt library"
+        android:shortcutLongLabel="Open prompt library">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.shahriarrifat.multiaiswitcher"
+            android:targetClass="com.shahriarrifat.multiaiswitcher.MainActivity">
+            <extra android:name="openSection" android:value="prompts" />
+        </intent>
+    </shortcut>
+</shortcuts>
