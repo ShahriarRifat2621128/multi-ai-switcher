@@ -1,0 +1,33 @@
+name: Bootstrap unzip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract package
+        run: |
+          set -e
+          if [ ! -f multi-ai-switcher-upload.zip ]; then echo 'no zip'; exit 0; fi
+          rm -rf /tmp/unz && mkdir -p /tmp/unz
+          unzip -q multi-ai-switcher-upload.zip -d /tmp/unz
+          find /tmp/unz -maxdepth 3 -print | head -n 200
+          entries=$(find /tmp/unz -mindepth 1 -maxdepth 1 | wc -l)
+          src=/tmp/unz
+          if [ "$entries" -eq 1 ]; then
+            only=$(find /tmp/unz -mindepth 1 -maxdepth 1)
+            if [ -d "$only" ]; then src="$only"; fi
+          fi
+          cp -a "$src"/. .
+          rm -f multi-ai-switcher-upload.zip .github/workflows/bootstrap-unzip.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          git commit -m 'Upload Multi AI Switcher v1.3.0'
+          git push
