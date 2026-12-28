@@ -5,17 +5,17 @@ renderer, Android shell). The official service pages loaded inside profiles
 (Muse / ChatGPT / Claude / Gemini) are third-party sites — their
 accessibility is theirs, not something this app can fix or claim.
 
-> **Status: checklist, not a passed audit (1.3.0).** Nothing below has been
+> **Status: checklist, not a passed audit (1.4.0).** Nothing below has been
 > verified with a screen reader or on a device yet, and CI/device
 > verification is pending. Tick an item only after testing it the way the
 > "How to check" column says, and note the platform + date. Until then the
 > honest claim is "designed with these in mind", not "accessible".
-> The v1.3.0 phone/desktop smoke tests in
+> The v1.4.0 phone/desktop smoke tests in
 > [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) (§6–§7) check basic
 > keyboard/tap reachability only — passing them does not tick any item
 > below. Record real audit results in the log at the bottom.
 > Platform note: the Bangla UI toggle exists on desktop and Android in
-> 1.3.0; the web UI is English-only, so language-switch items apply to
+> 1.4.0; the web UI is English-only, so language-switch items apply to
 > desktop/Android (user-written Bangla text must still render correctly
 > everywhere).
 
@@ -37,7 +37,9 @@ catches maybe a third of WCAG issues and none of the keyboard-flow ones.
       favorite star, search (`Ctrl+K`), vault (paste → make brief → copy →
       save), prompt library, prompt-pack import/export (web/desktop),
       macros settings (web/desktop), Bangla toggle (desktop/Android),
-      stats, help (`?`).
+      stats, help (`?`), getting-started checklist steps + hide/reshow,
+      global-search recent-search chips + clear history, vault
+      pin/sort/duplicate, prompt favorite/sort/favorites-only.
 - [ ] Visible focus indicator on every focusable element against the matte
       black background (not removed by `outline: none` anywhere).
 - [ ] Focus order matches visual order; drawer and dialogs trap focus while
@@ -57,6 +59,8 @@ catches maybe a third of WCAG issues and none of the keyboard-flow ones.
       back to English).
 - [ ] Toggle states are exposed (`aria-pressed` / `aria-expanded` on drawer,
       filter chips, favorite, language toggle) and update when toggled.
+      Checklist progress is a labelled `progressbar` with
+      `aria-valuenow` matching the visible done/total count.
 - [ ] Dialogs use native `<dialog>` or `role="dialog"` + `aria-labelledby`;
       opening one announces its title.
 - [ ] Toasts/status changes (brief copied, profile saved, streak updated)
@@ -74,9 +78,14 @@ catches maybe a third of WCAG issues and none of the keyboard-flow ones.
 
 ## 3. Visual
 
-- [ ] Text contrast ≥ 4.5:1 (≥ 3:1 for large text) on `#0B0B0B` and on
+- [ ] Text contrast ≥ 4.5:1 (≥ 3:1 for large text) on `#0A0A09` and on
       charcoal cards — check muted/secondary text and the soft-green accent
       specifically, they are the usual failures on matte black.
+      (Static guard: `tests/theme-contrast.test.js` pins the shared
+      web/Android/Electron/widget tokens and computes every text pair
+      ≥ 4.5:1 and control boundaries ≥ 3:1, plus 360px layout rules.
+      That is a regression guard, not a device audit — this box stays
+      unticked until checked on a real device/screen reader.)
 - [ ] Non-text contrast ≥ 3:1 for focus rings, input borders, star/active
       indicators, chart/stat elements.
 - [ ] Information is never color-only: active profile has ● + text, favorite

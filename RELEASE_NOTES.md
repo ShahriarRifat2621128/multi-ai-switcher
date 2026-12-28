@@ -1,13 +1,13 @@
-# Release notes — 1.3.0
+# Release notes — 1.4.0
 
-> **Unified version 1.3.0 on every platform**: web (`index.html`
-> `APP_VERSION`), Android (`versionName` 1.3.0) and desktop
-> (`electron/package.json` 1.3.0) all ship from the same `v1.3.0` tag.
+> **Unified version 1.4.0 on every platform**: web (`index.html`
+> `APP_VERSION`), Android (`versionName` 1.4.0) and desktop
+> (`electron/package.json` 1.4.0) all ship from the same `v1.4.0` tag.
 > `tests/version-consistency.test.js` fails if any of them drift apart.
 >
 > Honest status, up front: builds are **unsigned**, **Google sign-in may
 > be blocked inside embedded browsers** (Android WebView / Electron),
-> and **CI/device verification is pending** — the 1.3.0 features below
+> and **CI/device verification is pending** — the 1.4.0 features below
 > are in code and covered where noted by automated tests, but they have
 > not yet been verified in a full CI release build or on physical
 > Windows/macOS/Linux/Android devices. Do not copy this into a GitHub
@@ -15,20 +15,41 @@
 > and every status is re-checked against the tagged code.
 
 Status key: **In code** = implemented in the repo, not yet verified on a
-device/CI run · **—** = not part of that platform in 1.3.0 (not
+device/CI run · **—** = not part of that platform in 1.4.0 (not
 "coming soon" unless a later release says so).
+
+## What's new in 1.4.0 — web, Android and desktop
+
+New for 1.4.0 on web (`index.html`), Android and desktop (Electron):
+ranked multi-word global search with recent searches
+(secret-looking queries never remembered), pinned/sortable/duplicable vault
+briefs, prompt favorites + most-copied sorting + remembered variable values
+(secret-looking values never stored), stats insights + counts-only CSV, and
+a resumable getting-started checklist. Android also gains in-profile file
+uploads (system picker, camera capture when the site asks) and
+microphone/camera permission handling (official origin + Android runtime
+permission only; everything else denied). Recent searches, remembered
+variable values and checklist progress are device-local on every
+platform and are never included in a backup export. Pure web logic is
+covered by `tests/wave3-features.test.js`, Android wiring by
+`tests/android-wave4.test.js` and desktop logic/wiring by
+`tests/electron-wave6.test.js` (static contracts for the wiring);
+rendered/device behaviour still needs a browser, phone and desktop
+GUI pass. Security model unchanged:
+no account-password fields, no password storage, official login pages only.
 
 ## Highlights
 
 Switch between your own Muse, ChatGPT, Claude and Gemini accounts from one
 matte-black app — with no account-password fields, no password storage, and login
-only ever on the official sites. 1.3.0 is about making switching faster
-and carrying context between accounts easier: favorites, notes, groups
+only ever on the official sites. 1.4.0 adds the search/vault/prompt/stats/checklist upgrades on every platform
+below, on top of the switching and context features from the previous
+release: favorites, notes, groups
 and tags, streaks, vault version history, prompt packs, keyboard macros,
 global search, backup export/import, a Bangla UI toggle on desktop and
 Android, an Android home-screen widget, and opt-in desktop auto-launch.
 
-## Features in 1.3.0
+## Features in 1.4.0
 
 | Feature | Web | Android | Desktop (Electron) | Status |
 | --- | --- | --- | --- | --- |
@@ -40,9 +61,15 @@ Android, an Android home-screen widget, and opt-in desktop auto-launch.
 | Prompt packs (export/import the library as validated JSON; merge-import, duplicates skipped) | ✓ | — | ✓ | In code, unverified; schema covered by `tests/prompt-pack-schema.test.js` |
 | Keyboard macros (custom shortcuts; built-in/browser-critical/duplicate keys rejected; paused while typing) | ✓ | — | ✓ | In code, unverified |
 | Global search (profiles, vault briefs, prompts, snippets) | ✓ | ✓ | ✓ | In code, unverified |
+| Ranked multi-word global search (every word must match; title > tags > body; accent-insensitive, Bangla-safe; ↑/↓ + Enter; recent searches local only, secret-looking queries never remembered) | ✓ | ✓ | ✓ | New in 1.4.0, in code, unverified; logic covered by `tests/wave3-features.test.js`, Android wiring by `tests/android-wave4.test.js`, desktop by `tests/electron-wave6.test.js` |
+| Pinned/sortable/duplicable vault briefs + word count | ✓ | ✓ | ✓ | New in 1.4.0, in code, unverified (Android: titled saved briefs beside the working vault) |
+| Prompt favorites, most-copied/recently-used sorting, remembered `{{variable}}` values (secret-looking values never stored) | ✓ | ✓ | ✓ | New in 1.4.0, in code, unverified |
+| Stats insights (last 7 days vs previous 7, best day, average per active day, switch rate) + counts-only CSV export | ✓ | ✓ | ✓ | New in 1.4.0, in code, unverified (Android daily counts and desktop daily switch counts start with this version) |
+| Resumable getting-started checklist (auto-detects progress; hide/reshow — Settings on web/Android, welcome-tour replay on desktop) | ✓ | ✓ | ✓ | New in 1.4.0, in code, unverified |
+| In-profile file upload (system picker; camera capture when the site asks; only the picked file is handed over) + mic/camera permission (official origin + runtime permission only, rest denied) | — | ✓ | ✓ | In code, unverified on device; Android wiring covered by `tests/android-wave4.test.js` |
 | Backup export/import (profile metadata + vault + library/settings; never passwords, cookies, sessions or PIN; per-platform format — import on the same platform) | ✓ | ✓ | ✓ | In code, unverified; validation covered by `tests/backup-validation.test.js` |
 | Chat-export import into the vault (.txt/.md/.json, size-capped, secrets redacted) | ✓ | — | — | In code, unverified |
-| Bangla UI toggle (বাংলা; main interface labels only — your profile names, notes, briefs and prompts stay exactly as written; English is the default; web UI is English-only in 1.3.0) | — | ✓ | ✓ | In code, unverified |
+| Bangla UI toggle (বাংলা; main interface labels only — your profile names, notes, briefs and prompts stay exactly as written; English is the default; web UI is English-only in 1.4.0) | — | ✓ | ✓ | In code, unverified |
 | Optional app PIN lock (only a SHA-256 hash stored, salted on web; never exported) | ✓ | ✓ | — | In code, unverified |
 | Home-screen widget + app shortcuts (tap a profile on the widget/shortcut, PIN still checked first) | — | ✓ | — | In code, unverified on device |
 | Auto-launch at login (**off by default**, explicit opt-in; Windows/macOS packaged builds — Linux has no login-item setting the app can use) | — | — | ✓ | In code, unverified |
@@ -111,22 +138,24 @@ Android, an Android home-screen widget, and opt-in desktop auto-launch.
   quota, or bypass any service's limits. Each service's terms still apply;
   breaking them can get accounts banned.
 - **Android supports a maximum of 8 profiles** (8 process slots).
-- **CI/device verification pending.** The 1.3.0 features have not yet
+- **CI/device verification pending.** The 1.4.0 features have not yet
   been verified in a full CI release build or on physical
   Windows/macOS/Linux/Android devices. Automated tests
-  (`node --test "tests/*.test.js"` — 135 tests, plus the desktop helper
+  (`node --test "tests/*.test.js"` — 186 tests, plus the desktop helper
   suite in `electron/test/`) cover the vault brief builder and its
   shipped web/Electron copies, secret redaction, vault version diff,
-  prompt-pack schema, backup validation and the unified 1.3.0 version
-  check; they do not prove login flows, widget behaviour, auto-launch
+  prompt-pack schema, backup validation, the unified 1.4.0 version
+  check and the desktop search/vault/library/stats/checklist parity
+  helpers; they do not prove login flows, widget behaviour, auto-launch
   or installer behaviour on real machines. Android brief/backup checks
-  in that suite are static source-contract checks, not on-device runs.
+  and desktop renderer-wiring checks in that suite are static
+  source-contract checks, not on-device/GUI runs.
 - Performance and accessibility numbers are **Data unavailable** until
   measured — see [docs/PERFORMANCE.md](docs/PERFORMANCE.md) and
   [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md). Screenshots are not yet
   taken ([docs/screenshots/README.md](docs/screenshots/README.md)).
 
-## Downloads (1.3.0, once the release is published)
+## Downloads (1.4.0, once the release is published)
 
 From the Releases page — no login needed to download. Web runs from
 `MultiAISwitcher-web.zip`, and from GitHub Pages once Pages is enabled
@@ -135,20 +164,20 @@ and deployed (Pages follows `main`, not the tag — see
 `MultiAISwitcher-android.apk`; Windows NSIS installer + portable zip;
 macOS dmg/zip for Apple Silicon and Intel; Linux AppImage + tar.gz.
 Desktop file names carry the version, e.g.
-`MultiAISwitcher-1.3.0-win-x64.exe`; the Android APK and web zip keep
+`MultiAISwitcher-1.4.0-win-x64.exe`; the Android APK and web zip keep
 their fixed names (`MultiAISwitcher-android.apk`,
-`MultiAISwitcher-web.zip`) and are 1.3.0 by the release tag they are
+`MultiAISwitcher-web.zip`) and are 1.4.0 by the release tag they are
 attached to.
 
 ## Before publishing (maintainer checklist)
 
 The full gate is [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)
-(CI dry-run, tag `v1.3.0`, exact 10-asset verification, GitHub Pages,
+(CI dry-run, tag `v1.4.0`, exact 10-asset verification, GitHub Pages,
 phone/desktop smoke tests, unsigned-build warnings, Google WebView
 login limit, sign-off record). Summary:
 
-- [x] Unify the version number at 1.3.0 (web/Android/desktop; pinned by
-      `tests/version-consistency.test.js`). Tagging `v1.3.0` is still to do.
+- [x] Unify the version number at 1.4.0 (web/Android/desktop; pinned by
+      `tests/version-consistency.test.js`). Tagging `v1.4.0` is still to do.
 - [ ] CI release workflow green for every platform; artifacts downloaded
       and smoke-tested (install + first launch + add profile + switch).
 - [ ] Real-device checks: Android widget + PIN + WebView login attempt;

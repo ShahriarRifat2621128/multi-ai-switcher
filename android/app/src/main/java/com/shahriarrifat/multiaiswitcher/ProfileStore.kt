@@ -58,7 +58,8 @@ object ProfileStore {
         val profiles: Int,
         val skipped: Int,
         val hasVault: Boolean,
-        val prompts: Int = 0
+        val prompts: Int = 0,
+        val briefs: Int = 0
     )
 
     val services = linkedMapOf(
@@ -74,15 +75,21 @@ object ProfileStore {
      * login redirects to. Mirrors the Electron SERVICES allowlist —
      * keep the two in sync (tests/security-audit.test.js checks parity).
      */
+    // Parent domains, not just www/accounts hosts: mobile login
+    // redirects land on e.g. m.facebook.com, facebook.com,
+    // auth.openai.com and (personal Microsoft accounts) login.live.com.
+    // A "www.facebook.com" entry would NOT match those (matching is
+    // host == entry or host ends with ".entry"), so the official
+    // parent domain is listed and its subdomains inherit.
     val officialHosts = mapOf(
         "Muse" to listOf(
-            "muse.ai", "accounts.meta.com", "www.facebook.com",
-            "www.instagram.com", "accounts.google.com"
+            "muse.ai", "meta.com", "facebook.com",
+            "instagram.com", "accounts.google.com"
         ),
         "ChatGPT" to listOf(
-            "chatgpt.com", "auth.openai.com", "auth0.openai.com",
+            "chatgpt.com", "openai.com",
             "accounts.google.com", "login.microsoftonline.com",
-            "appleid.apple.com"
+            "login.live.com", "appleid.apple.com"
         ),
         "Claude" to listOf(
             "claude.ai", "accounts.google.com", "appleid.apple.com"
@@ -319,18 +326,28 @@ object ProfileStore {
         }
     }
 
+    /**
+     * Ranked multi-word search (Wave3): every word must match, name
+     * hits outrank tags/group, which outrank service/note; accent-
+     * insensitive and Bangla-safe. Empty query keeps display order.
+     */
     fun searchProfiles(list: List<Profile>, query: String): List<Profile> {
-        val q = query.trim().lowercase().removePrefix("#")
-        if (q.isEmpty()) return list
-        return list.filter {
-            it.name.lowercase().contains(q) ||
-                it.service.lowercase().contains(q) ||
-                it.group.lowercase().contains(q) ||
-                it.note.lowercase().contains(q) ||
-                (it.favorite && ("favorite".contains(q) || q == "★")) ||
-                (it.pinned && ("pinned".contains(q) || q == "📌")) ||
-                it.tagList().any { tag -> tag.lowercase().contains(q) }
-        }
+        if (query.isBlank()) return list
+        return list.map { profile ->
+            val body = buildString {
+                append(profile.service).append(' ').append(profile.note)
+                if (profile.favorite) append(" favorite ★")
+                if (profile.pinned) append(" pinned 📌")
+            }
+            profile to Wave3.searchScore(
+                profile.name,
+                profile.tagList() + listOf(profile.group),
+                body,
+                query
+            )
+        }.filter { it.second >= 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
     }
 
     /** Local calendar day as an epoch day (java.time, minSdk 28). */
@@ -367,8 +384,14 @@ object ProfileStore {
             } else it
         }
         // Usage day first, so the crash-safe snapshot saveProfiles
-        // writes already contains today's streak.
+        // writes already contains today's streak. A switch is opening
+        // a different profile than the currently active one (web rule).
+        val previousActive = activeSlot(context)
         recordUsageDay(context, today)
+        recordPerDayOpen(
+            context,
+            wasSwitch = previousActive >= 0 && previousActive != slot
+        )
         saveProfiles(context, updated)
         setActiveSlot(context, slot)
     }
@@ -390,6 +413,159 @@ object ProfileStore {
         prefs(context).edit()
             .putString("usageDays", days.joinToString(","))
             .commit()
+    }
+
+    // ---- Wave3: per-day open/switch counts (metadata only) ----
+    /** Local date key yyyy-MM-dd for today (stats/CSV day buckets). */
+    fun todayKey(): String = java.time.LocalDate.now().toString()
+
+    /** The 14 local date keys ending today, oldest first. */
+    fun last14DayKeys(): List<String> {
+        val today = java.time.LocalDate.now()
+        return (13 downTo 0).map { today.minusDays(it.toLong()).toString() }
+    }
+
+    /**
+     * Opens/switches per local day, pruned to ~366 days. Counts only —
+     * never which profile, service or page. Days before this tracking
+     * existed are simply absent (never back-filled with guesses).
+     */
+    fun perDayStats(context: Context): Map<String, Wave3.DayCount> {
+        val raw = prefs(context).getString("perDayStats", null)
+            ?: return emptyMap()
+        val obj = try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            return emptyMap()
+        }
+        val out = mutableMapOf<String, Wave3.DayCount>()
+        obj.keys().forEach { key ->
+            if (Wave3.isDayKey(key)) {
+                val day = obj.optJSONObject(key)
+                out[key] = Wave3.DayCount(
+                    opens = (day?.optInt("opens", 0) ?: 0)
+                        .coerceIn(0, 1_000_000),
+                    switches = (day?.optInt("switches", 0) ?: 0)
+                        .coerceIn(0, 1_000_000)
+                )
+            }
+        }
+        return out
+    }
+
+    private fun writePerDayStats(
+        context: Context,
+        perDay: Map<String, Wave3.DayCount>
+    ) {
+        val cutoff = java.time.LocalDate.now().minusDays(366).toString()
+        val obj = JSONObject()
+        perDay.entries
+            .filter {
+                Wave3.isDayKey(it.key) && it.key >= cutoff &&
+                    it.key <= todayKey()
+            }
+            .sortedBy { it.key }
+            .takeLast(367)
+            .forEach { (key, day) ->
+                obj.put(
+                    key,
+                    JSONObject()
+                        .put("opens", day.opens.coerceIn(0, 1_000_000))
+                        .put("switches", day.switches.coerceIn(0, 1_000_000))
+                )
+            }
+        prefs(context).edit().putString("perDayStats", obj.toString())
+            .commit()
+    }
+
+    private fun recordPerDayOpen(context: Context, wasSwitch: Boolean) {
+        val perDay = perDayStats(context).toMutableMap()
+        val key = todayKey()
+        val day = perDay[key] ?: Wave3.DayCount()
+        perDay[key] = Wave3.DayCount(
+            opens = day.opens + 1,
+            switches = day.switches + if (wasSwitch) 1 else 0
+        )
+        writePerDayStats(context, perDay)
+    }
+
+    // ---- Wave3: recent searches (local only, never in backups) ----
+    fun recentSearches(context: Context): List<String> {
+        val raw = prefs(context).getString("recentSearches", null)
+            ?: return emptyList()
+        val arr = try {
+            JSONArray(raw)
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        val list = List(arr.length()) { arr.optString(it, "") }
+        // Re-run the guard on load: a tampered/old value can never
+        // resurrect a secret-looking query.
+        return Wave3.recentSearchesAdd(
+            list.filter { !Wave3.looksSecret(it) }, ""
+        )
+    }
+
+    /** Remember a search that led somewhere; secrets never stored. */
+    fun rememberRecentSearch(context: Context, query: String) {
+        val next = Wave3.recentSearchesAdd(recentSearches(context), query)
+        val arr = JSONArray()
+        next.forEach { arr.put(it) }
+        prefs(context).edit().putString("recentSearches", arr.toString())
+            .commit()
+        checklistFlag(context, "search")
+    }
+
+    fun clearRecentSearches(context: Context) {
+        prefs(context).edit().remove("recentSearches").commit()
+    }
+
+    // ---- Wave3: getting-started checklist (resumable, local only) ----
+    fun checklistFlag(context: Context, key: String) {
+        if (key !in Wave3.checklistSteps) return
+        val flags = storedChecklistFlags(context).toMutableSet()
+        if (flags.add(key)) {
+            prefs(context).edit()
+                .putString("checklistFlags", flags.joinToString(","))
+                .commit()
+        }
+    }
+
+    private fun storedChecklistFlags(context: Context): Set<String> =
+        prefs(context).getString("checklistFlags", "").orEmpty()
+            .split(',')
+            .map { it.trim() }
+            .filter { it in Wave3.checklistSteps }
+            .toSet()
+
+    /**
+     * Step state: stored flags plus auto-detection from local data
+     * (opened a profile, saved vault, copied a prompt), like the web.
+     */
+    fun checklistFlags(context: Context): Map<String, Boolean> {
+        val stored = storedChecklistFlags(context)
+        val profiles = loadProfiles(context)
+        return mapOf(
+            "profile" to ("profile" in stored),
+            "open" to profiles.any {
+                it.lastOpenedAt > 0L || it.openCount > 0
+            },
+            "vault" to (vaultNote(context).isNotBlank() ||
+                vaultBrief(context).isNotBlank() ||
+                savedBriefs(context).isNotEmpty()),
+            "prompt" to ("prompt" in stored ||
+                PromptStore.load(context).any { it.useCount > 0 }),
+            "search" to ("search" in stored),
+            "backup" to ("backup" in stored)
+        )
+    }
+
+    fun checklistDismissed(context: Context): Boolean =
+        prefs(context).getBoolean("checklistDismissed", false)
+
+    fun setChecklistDismissed(context: Context, dismissed: Boolean) {
+        prefs(context).edit()
+            .putBoolean("checklistDismissed", dismissed).commit()
     }
 
     /**
@@ -692,15 +868,163 @@ object ProfileStore {
         return true
     }
 
-    /** Clear the vault AND its history (privacy: nothing is left). */
+    /**
+     * Clear the vault, its history AND saved briefs (privacy: nothing
+     * vault-shaped is left behind).
+     */
     fun clearVault(context: Context) {
         prefs(context).edit()
             .remove("vaultNote")
             .remove("vaultBrief")
             .remove("vaultHistory")
+            .remove("vaultBriefs")
             .commit()
         CrashSafeStore.writeSnapshot(context)
     }
+
+    // ---- Wave3: saved vault briefs (pinned + sortable, local only) ----
+    /**
+     * One titled saved brief, beside the single working vault above.
+     * Pinned briefs stay on top in every sort; duplicate makes a fresh
+     * unpinned copy. Included in backup export (user-saved text only).
+     */
+    data class SavedBrief(
+        val id: String,
+        val title: String,
+        val brief: String,
+        val at: Long = 0L,
+        val pinned: Boolean = false
+    )
+
+    const val MAX_SAVED_BRIEFS = 200 // matching web VAULT_MAX_BRIEFS
+    private const val MAX_BRIEF_TITLE = 80
+
+    fun savedBriefs(context: Context): List<SavedBrief> {
+        val raw = prefs(context).getString("vaultBriefs", null)
+            ?: return emptyList()
+        val arr = try {
+            JSONArray(raw)
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        return List(arr.length()) { i ->
+            val o = arr.optJSONObject(i)
+            SavedBrief(
+                id = o?.optString("id", "").orEmpty()
+                    .ifBlank { "brief_$i" },
+                title = o?.optString("title", "Brief").orEmpty()
+                    .trim().take(MAX_BRIEF_TITLE).ifEmpty { "Brief" },
+                brief = o?.optString("brief", "").orEmpty().take(MAX_VAULT),
+                at = (o?.optLong("at", 0L) ?: 0L).coerceAtLeast(0L),
+                pinned = o?.optBoolean("pinned", false) ?: false
+            )
+        }.filter { it.brief.isNotBlank() }
+            .distinctBy { it.id }
+            .take(MAX_SAVED_BRIEFS)
+    }
+
+    private fun savedBriefsJson(briefs: List<SavedBrief>): JSONArray {
+        val arr = JSONArray()
+        briefs.take(MAX_SAVED_BRIEFS).forEach { b ->
+            arr.put(
+                JSONObject()
+                    .put("id", b.id)
+                    .put("title", b.title.trim().take(MAX_BRIEF_TITLE))
+                    .put("brief", b.brief.take(MAX_VAULT))
+                    .put("at", b.at)
+                    .put("pinned", b.pinned)
+            )
+        }
+        return arr
+    }
+
+    private fun writeSavedBriefs(context: Context, briefs: List<SavedBrief>) {
+        prefs(context).edit()
+            .putString("vaultBriefs", savedBriefsJson(briefs).toString())
+            .commit()
+        CrashSafeStore.writeSnapshot(context)
+    }
+
+    /** Save a titled brief; returns null when the vault is full. */
+    fun addSavedBrief(
+        context: Context,
+        title: String,
+        brief: String
+    ): SavedBrief? {
+        val list = savedBriefs(context)
+        if (list.size >= MAX_SAVED_BRIEFS || brief.isBlank()) return null
+        val saved = SavedBrief(
+            id = java.util.UUID.randomUUID().toString(),
+            title = title.trim().take(MAX_BRIEF_TITLE).ifEmpty { "Brief" },
+            brief = brief.take(MAX_VAULT),
+            at = System.currentTimeMillis(),
+            pinned = false
+        )
+        writeSavedBriefs(context, listOf(saved) + list)
+        checklistFlag(context, "vault")
+        return saved
+    }
+
+    fun setSavedBriefPinned(context: Context, id: String, pinned: Boolean) {
+        writeSavedBriefs(
+            context,
+            savedBriefs(context).map {
+                if (it.id == id) it.copy(pinned = pinned) else it
+            }
+        )
+    }
+
+    fun duplicateSavedBrief(context: Context, id: String): Boolean {
+        val list = savedBriefs(context)
+        val source = list.firstOrNull { it.id == id } ?: return false
+        if (list.size >= MAX_SAVED_BRIEFS) return false
+        writeSavedBriefs(
+            context,
+            listOf(
+                source.copy(
+                    id = java.util.UUID.randomUUID().toString(),
+                    title = (source.title + " (copy)")
+                        .take(MAX_BRIEF_TITLE),
+                    at = System.currentTimeMillis(),
+                    pinned = false
+                )
+            ) + list
+        )
+        return true
+    }
+
+    fun deleteSavedBrief(context: Context, id: String) {
+        writeSavedBriefs(
+            context, savedBriefs(context).filter { it.id != id }
+        )
+    }
+
+    val vaultSortModes = listOf("newest", "oldest", "title", "largest")
+
+    fun vaultSortMode(context: Context): String =
+        prefs(context).getString("vaultSort", "newest")
+            ?.takeIf { it in vaultSortModes } ?: "newest"
+
+    fun setVaultSortMode(context: Context, mode: String) {
+        prefs(context).edit()
+            .putString(
+                "vaultSort",
+                mode.takeIf { it in vaultSortModes } ?: "newest"
+            )
+            .commit()
+    }
+
+    /** Saved briefs in display order: pinned first, then [mode]. */
+    fun sortedSavedBriefs(
+        briefs: List<SavedBrief>,
+        mode: String
+    ): List<SavedBrief> = Wave3.vaultSort(
+        briefs, mode,
+        pinned = { it.pinned },
+        at = { it.at },
+        title = { it.title },
+        size = { it.brief.length }
+    )
 
     /**
      * Vault as Markdown for sharing/saving elsewhere. Contains exactly
@@ -734,6 +1058,36 @@ object ProfileStore {
             appendLine()
             appendLine(note.ifEmpty { "_(empty)_" })
             appendLine()
+            // Saved briefs too (pinned first), capped so a huge vault
+            // cannot blow up the share intent; truncation is stated.
+            val briefs = sortedSavedBriefs(
+                savedBriefs(context), vaultSortMode(context)
+            )
+            if (briefs.isNotEmpty()) {
+                appendLine("## Saved briefs (${briefs.size})")
+                appendLine()
+                var budget = 200_000
+                var shown = 0
+                for (item in briefs) {
+                    if (item.brief.length > budget) break
+                    budget -= item.brief.length
+                    shown++
+                    appendLine(
+                        "### " + (if (item.pinned) "★ " else "") +
+                            item.title.replace("\n", " ")
+                    )
+                    appendLine()
+                    appendLine(item.brief.trim())
+                    appendLine()
+                }
+                if (shown < briefs.size) {
+                    appendLine(
+                        "_(${briefs.size - shown} more saved brief(s) " +
+                            "not included — export a backup for all.)_"
+                    )
+                    appendLine()
+                }
+            }
         }
     }
 
@@ -771,6 +1125,16 @@ object ProfileStore {
         }
         val usage = JSONArray()
         usageDays(context).forEach { usage.put(it) }
+        val perDay = JSONObject()
+        perDayStats(context).entries.sortedBy { it.key }
+            .forEach { (key, day) ->
+                perDay.put(
+                    key,
+                    JSONObject()
+                        .put("opens", day.opens)
+                        .put("switches", day.switches)
+                )
+            }
         return JSONObject()
             .put("app", "Multi AI Switcher")
             .put("backupVersion", 1)
@@ -787,6 +1151,8 @@ object ProfileStore {
                     .put("language", language(context))
             )
             .put("usageDays", usage)
+            .put("perDayStats", perDay)
+            .put("vaultBriefs", savedBriefsJson(savedBriefs(context)))
             .put("prompts", PromptStore.toJsonArray(PromptStore.load(context)))
             .put(
                 "vault", JSONObject()
@@ -881,6 +1247,48 @@ object ProfileStore {
         }
         val hasVault = note.isNotBlank() || brief.isNotBlank() ||
             importedHistory.isNotEmpty()
+        // Wave3 saved briefs: allowlisted fields, capped, ids deduped.
+        // Absent in older backups -> current briefs are left alone.
+        val briefsArr = root.optJSONArray("vaultBriefs")
+        val importedBriefs = if (briefsArr == null) {
+            null
+        } else {
+            List(briefsArr.length()) { i ->
+                val o = briefsArr.optJSONObject(i)
+                SavedBrief(
+                    id = o?.optString("id", "").orEmpty()
+                        .ifBlank { java.util.UUID.randomUUID().toString() },
+                    title = o?.optString("title", "Brief").orEmpty()
+                        .trim().take(MAX_BRIEF_TITLE).ifEmpty { "Brief" },
+                    brief = o?.optString("brief", "").orEmpty()
+                        .take(MAX_VAULT),
+                    at = (o?.optLong("at", 0L) ?: 0L)
+                        .coerceIn(0L, System.currentTimeMillis()),
+                    pinned = o?.optBoolean("pinned", false) ?: false
+                )
+            }.filter { it.brief.isNotBlank() }
+                .distinctBy { it.id }
+                .take(MAX_SAVED_BRIEFS)
+        }
+        // Wave3 per-day counts: valid date keys + capped counts only.
+        val perDayObj = root.optJSONObject("perDayStats")
+        val importedPerDay = if (perDayObj == null) {
+            null
+        } else {
+            val map = mutableMapOf<String, Wave3.DayCount>()
+            perDayObj.keys().forEach { key ->
+                if (Wave3.isDayKey(key)) {
+                    val day = perDayObj.optJSONObject(key)
+                    map[key] = Wave3.DayCount(
+                        opens = (day?.optInt("opens", 0) ?: 0)
+                            .coerceIn(0, 1_000_000),
+                        switches = (day?.optInt("switches", 0) ?: 0)
+                            .coerceIn(0, 1_000_000)
+                    )
+                }
+            }
+            map
+        }
         if (apply) {
             saveProfiles(context, imported)
             setActiveSlot(context, -1)
@@ -920,6 +1328,12 @@ object ProfileStore {
             if (hasVault) {
                 writeVault(context, note, brief, importedHistory)
             }
+            if (importedBriefs != null) {
+                writeSavedBriefs(context, importedBriefs)
+            }
+            if (importedPerDay != null) {
+                writePerDayStats(context, importedPerDay)
+            }
         }
         val promptsArr = root.optJSONArray("prompts")
         val promptCount = when {
@@ -931,7 +1345,10 @@ object ProfileStore {
                     o.optString("body", "").isNotBlank())
             }
         }
-        return ImportResult(imported.size, skipped, hasVault, promptCount)
+        return ImportResult(
+            imported.size, skipped, hasVault, promptCount,
+            briefs = importedBriefs?.size ?: 0
+        )
     }
 
     // ---- settings (all local, no account data) ----

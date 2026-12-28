@@ -1,7 +1,7 @@
 # Prompt Library — Starter Pack
 
 Original, copy-paste prompts for use in any Multi AI Switcher profile
-(Muse, ChatGPT, Claude, Gemini), for **1.3.0**. They pair with the
+(Muse, ChatGPT, Claude, Gemini), for **1.4.0**. They pair with the
 Context Vault templates in [VAULT_TEMPLATES.md](VAULT_TEMPLATES.md):
 fill a template, paste it as your first message, then use these prompts
 to keep the session on track. Save the ones you reuse in the in-app

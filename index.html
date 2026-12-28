@@ -5,14 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#0a0a09">
 <meta name="color-scheme" content="dark">
 <meta name="application-name" content="Multi AI Switcher">
-<meta name="app-version" content="1.3.0">
-<title>Multi AI Switcher v1.3.0 — Safe Profile Switcher</title>
+<meta name="app-version" content="1.4.0">
+<title>Multi AI Switcher v1.4.0 — Safe Profile Switcher</title>
 <style>
-  /* Matte black theme: flat #0B0B0B, charcoal cards, white text, soft-green accent (changeable in Settings). */
-  :root{color-scheme:dark;--bg:#0b0b0b;--card:#1a1a1a;--card2:#222222;--ink:#f5f5f2;--muted:#c9c9c1;--line:#2e2e2e;--accent:#7fc7a5;--on-accent:#0b0b0b;--danger:#f2a3a3;--pad:18px;--gap:14px}
+  /* Matte black design tokens — ONE set, mirrored exactly in Android
+     MatteTheme.kt, Electron styles.css and the widget XML (enforced by
+     tests/theme-contrast.test.js). Warm charcoal, not blue-grey "AI dark":
+     bg #0A0A09, card #171716, raised #20201E, input #10100F.
+     Contrast (WCAG): ink 16.4:1 on card, muted 10.5:1, accent 9.1:1,
+     danger 9.0:1, --line-strong 3.8:1 (UI boundaries, >=3:1);
+     --line is a decorative hairline only, never a control boundary. */
+  :root{color-scheme:dark;--bg:#0a0a09;--card:#171716;--card2:#20201e;--input:#10100f;--ink:#f6f5f0;--muted:#c8c6bc;--placeholder:#b8b6ab;--line:#2e2e2b;--line-strong:#74736a;--accent:#7fc7a5;--on-accent:#0a0a09;--danger:#f2a3a3;--warn:#f0d49a;--pad:18px;--gap:14px}
   body[data-density="compact"]{--pad:12px;--gap:9px}
   *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
   header{padding:28px 20px 8px;max-width:880px;margin:auto}
@@ -29,7 +35,7 @@
   .card h3{margin:0 0 4px;font-size:17px}.svc{color:var(--muted);font-size:13px;line-height:1.5}
   .active-badge{color:var(--accent);font-weight:700;font-size:13px}
   .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center}
-  button{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:11px;padding:9px 14px;min-height:42px;font-size:14px;cursor:pointer;font:inherit}
+  button{border:1px solid var(--line-strong);background:var(--card2);color:var(--ink);border-radius:12px;padding:9px 14px;min-height:44px;font-size:14px;cursor:pointer;font:inherit}
   button:hover{border-color:var(--muted)}button:disabled{opacity:.4;cursor:not-allowed}
   button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
   button.danger{color:var(--danger)}button.small{padding:6px 10px;font-size:13px}
@@ -42,8 +48,8 @@
   dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:22px;max-width:420px;width:92%;max-height:88vh;overflow:auto}
   dialog::backdrop{background:rgba(0,0,0,.72)}
   label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
-  input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;background:#111111;color:var(--ink);font-size:15px;font:inherit}
-  input::placeholder,textarea::placeholder{color:#bcbcb2}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--line-strong);border-radius:12px;background:var(--input);color:var(--ink);font-size:15px;font:inherit}
+  input::placeholder,textarea::placeholder{color:var(--placeholder)}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
   :focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 5px rgba(0,0,0,.85)}
   .note{font-size:13px;color:var(--muted);line-height:1.5}
@@ -70,7 +76,7 @@
   .seg{display:flex;gap:8px;flex-wrap:wrap}.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
   .switch-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
   .switch-row input{width:auto;transform:scale(1.35);accent-color:var(--accent)}
-  kbd{background:#111;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+  kbd{background:var(--input);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
   .keys{width:100%;border-collapse:collapse}.keys td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:top}
   .keys td:first-child{white-space:nowrap;width:110px}
   #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:90;background:var(--card2);color:var(--ink);border:1px solid var(--accent);border-radius:13px;padding:12px 18px;max-width:92vw;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 12px 32px rgba(0,0,0,.6)}
@@ -102,7 +108,7 @@
   .recent-btn{flex:0 0 auto;display:flex;align-items:center;gap:9px;border-radius:999px;padding:7px 16px 7px 8px;animation:fadeUp .35s both;animation-delay:calc(var(--i,0)*50ms)}
   .recent-btn .drawer-avatar{width:32px;height:32px;flex-basis:32px;border-radius:50%;font-size:14px}
   .recent-btn.active{border-color:var(--accent)}
-  .swatch{transition:transform .15s,box-shadow .15s;color:#0b0b0b;font-weight:800}
+  .swatch{transition:transform .15s,box-shadow .15s;color:#0a0a09;font-weight:800}
   .swatch:hover{transform:scale(1.12)}
   .accent-name{color:var(--muted);font-size:13px;margin-left:10px}
   .tour-dots{display:flex;gap:7px;margin:18px 0 4px}
@@ -140,7 +146,7 @@
   .stat.pop .num{animation:statPop .35s cubic-bezier(.22,1,.36,1)}
   @keyframes statPop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
   .bar-row{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:.88em}
-  .bar-track{height:10px;border-radius:999px;background:#111;border:1px solid var(--line);overflow:hidden}
+  .bar-track{height:10px;border-radius:999px;background:var(--input);border:1px solid var(--line);overflow:hidden}
   .bar-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .5s cubic-bezier(.22,1,.36,1)}
   .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--gap);margin-top:14px}
   .lib-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:var(--pad);animation:fadeUp .38s both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s,border-color .18s}
@@ -178,18 +184,18 @@
   .fav-btn{margin-left:auto;flex:0 0 auto;font-size:19px;line-height:1;padding:8px 11px;color:var(--muted)}
   .fav-btn[aria-pressed="true"]{color:#f0d49a;border-color:#8a743f;background:#26200f}
   .pin-badge{color:#f0d49a;font-weight:700;font-size:.82em}
-  .profile-note{white-space:pre-wrap;word-break:break-word;color:var(--muted);font-size:.88em;line-height:1.55;background:#111;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
-  .diff{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84em;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:12px;max-height:46vh;overflow:auto}
+  .profile-note{white-space:pre-wrap;word-break:break-word;color:var(--muted);font-size:.88em;line-height:1.55;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .diff{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84em;line-height:1.55;white-space:pre-wrap;word-break:break-word;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:46vh;overflow:auto}
   .diff .add{display:block;background:rgba(127,199,165,.16);color:#cdeeda;padding:1px 6px;border-radius:4px}
   .diff .del{display:block;background:rgba(242,163,163,.15);color:#f6cfcf;padding:1px 6px;border-radius:4px}
   .diff .ctx{display:block;color:var(--muted);padding:1px 6px}
   .macro-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:11px 0;flex-wrap:wrap}
   .macro-row small{display:block;color:var(--muted)}
-  details.perf{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;background:#141414}
+  details.perf{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:18px;background:var(--card)}
   details.perf summary{cursor:pointer;font-weight:700;min-height:42px;display:flex;align-items:center}
   .day-bars .bar-row{grid-template-columns:118px 1fr 44px}
   @media (max-width:560px){.topbar{flex-wrap:wrap}.topbar .active-name{margin-left:0;width:100%;text-align:left}.bar-row{grid-template-columns:76px 1fr 36px}.day-bars .bar-row{grid-template-columns:92px 1fr 36px}}
-  /* Wave D (v1.3.0): pinned strip, note tools, pack controls, a11y + perf polish */
+  /* Wave D (v1.3.1): pinned strip, note tools, pack controls, a11y + perf polish */
   .version-badge{display:inline-block;vertical-align:middle;font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--card)}
   h1 .version-badge{font-size:13px;margin-left:4px}
   .pinned-wrap{margin:4px 0 18px}.pinned-wrap h2{font-size:15px;margin:0 0 10px;color:#f0d49a;font-weight:700}
@@ -227,6 +233,86 @@
      must not replay it on every keystroke. JS adds .settled after first paint. */
   body.settled .card,body.settled .lib-card,body.settled .recent-btn,body.settled .drawer-profile{animation:none}
   @media (hover:none){.card:hover,.lib-card:hover{transform:none;box-shadow:none}.swatch:hover{transform:none}}
+  /* Wave3: checklist, recent searches, ranked results */
+  .checklist{border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:0 0 18px;background:var(--card)}
+  .checklist h2{font-size:1.05em;margin:0 0 4px}
+  .check-progress{height:10px;border-radius:999px;background:var(--input);border:1px solid var(--line);overflow:hidden;margin:10px 0}
+  .check-progress>span{display:block;height:100%;background:var(--accent);transition:width .4s cubic-bezier(.22,1,.36,1)}
+  .check-step{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+  .check-step .box{flex:0 0 24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--accent);font-weight:800}
+  .check-step.done{color:var(--muted)} .check-step.done .box{background:var(--accent);color:var(--on-accent)}
+  .check-step button{margin-left:auto}
+  .recent-searches{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .result:focus-visible{outline:3px solid var(--focus,var(--accent));outline-offset:2px;border-color:var(--accent)}
+
+  /* Wave F: premium matte finish + 360px phone layout.
+     Depth comes from warm-charcoal layering, a 1px top highlight and soft
+     shadow — no gloss, no purple/blue gradient, no glassmorphism. The only
+     glow is a faint warm wash behind the header, painted once (static
+     background, zero animation cost on phones). */
+  html,body{overflow-x:clip}
+  body{background:
+    radial-gradient(720px 340px at 50% -120px,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%),
+    radial-gradient(900px 600px at 110% 0%,rgba(240,212,154,.045),transparent 60%),
+    var(--bg);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  ::selection{background:var(--accent);color:var(--on-accent)}
+  h1{letter-spacing:-.02em;font-weight:750}
+  header .sub{max-width:62ch}
+  .shield{border-color:var(--line-strong);background:color-mix(in srgb,var(--card) 82%,transparent);box-shadow:inset 0 1px 0 rgba(246,245,240,.05)}
+  .topbar{background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .topbar b{letter-spacing:-.01em;white-space:nowrap}
+  .card,section,dialog,.lock-box{box-shadow:inset 0 1px 0 rgba(246,245,240,.045),0 14px 34px rgba(0,0,0,.42)}
+  .card{border-radius:20px}
+  .card:hover{border-color:var(--line-strong)}
+  .card.active{box-shadow:inset 0 1px 0 rgba(246,245,240,.05),0 0 0 1px var(--accent),0 16px 38px rgba(0,0,0,.5)}
+  .avatar,.drawer-avatar{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(0,0,0,.22)}
+  main section>h2{display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+  main section>h2::before{content:"";flex:0 0 3px;height:1.05em;border-radius:2px;background:var(--accent)}
+  label,.field-label{font-weight:600;letter-spacing:.015em}
+  button{box-shadow:inset 0 1px 0 rgba(246,245,240,.05)}
+  button:hover{border-color:var(--muted)}
+  button.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px rgba(0,0,0,.45)}
+  .drawer{background:linear-gradient(180deg,var(--card2),var(--card) 130px)}
+  .drawer-profile.active{box-shadow:inset 2px 0 0 var(--accent)}
+  .stat{background:linear-gradient(180deg,var(--card2),var(--card));box-shadow:inset 0 1px 0 rgba(246,245,240,.05)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr))}
+  .lib-grid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+  .card h3,.drawer-profile b,.result b{overflow-wrap:anywhere}
+  .topbar .active-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .edge-handle{width:26px;height:84px;min-height:44px}
+  *{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  /* 360px phones (and narrower): one column, no horizontal scroll, every
+     target >=44px, topbar fits on one row + active-name row. Verified by
+     tests/theme-contrast.test.js layout guards. */
+  @media (max-width:480px){
+    header{padding:20px 16px 4px}
+    main{padding:14px 16px 40px}
+    footer{padding:0 16px 30px}
+    h1{font-size:1.62em}
+    .topbar{padding:10px 12px;gap:8px;flex-wrap:wrap}
+    .topbar .version-badge{display:none} /* version still in header + footer */
+    .topbar .active-name{order:5;flex:1 1 100%;margin-left:0;text-align:left}
+    #topSearchBtn{margin-left:auto;padding:9px 11px}
+    .hamburger{padding:8px 11px}
+    section{padding:16px;border-radius:16px}
+    .toolbar .grow,.toolbar>div{flex:1 1 100%}
+    .toolbar select{width:100%}
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+    .row>button{flex:1 1 auto}
+    .chips .chip{flex:0 1 auto}
+    dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);padding:18px;border-radius:16px}
+    .drawer{width:min(320px,88vw);padding:20px 14px}
+    .keys td:first-child{width:88px}
+    .bar-row{grid-template-columns:72px 1fr 38px}
+    .day-bars .bar-row{grid-template-columns:88px 1fr 38px}
+    .switch-row{flex-wrap:wrap}
+    #toast{width:calc(100vw - 32px);bottom:16px}
+    .lock-box{padding:22px 18px}
+    .add{min-height:120px}
+  }
+  @media (prefers-contrast:more){:root{--muted:#e8e6dc;--line:#4a4a45;--line-strong:#a3a29a}}
 </style>
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
@@ -234,7 +320,7 @@
 <a class="skip-link" href="#main">Skip to profiles</a>
 <div class="topbar" role="banner">
   <button type="button" class="hamburger" id="menuBtn" aria-label="Open account switcher menu" aria-controls="drawer" aria-expanded="false">☰</button>
-  <b>Multi AI Switcher</b> <span class="version-badge" aria-label="App version 1.3.0">v1.3.0</span>
+  <b>Multi AI Switcher</b> <span class="version-badge" aria-label="App version 1.4.0">v1.4.0</span>
   <button id="topSearchBtn" type="button" aria-keyshortcuts="Control+k" aria-label="Open global search (Control K)" title="Global search (Ctrl+K)">⌕ Search</button>
   <span class="active-name" id="activeName" aria-live="polite"></span>
 </div>
@@ -256,7 +342,7 @@
 </aside>
 
 <header>
-  <h1>Multi AI Switcher <span class="version-badge" aria-label="Version 1.3.0">v1.3.0</span></h1>
+  <h1>Multi AI Switcher <span class="version-badge" aria-label="Version 1.4.0">v1.4.0</span></h1>
   <p class="sub">Switch between your own Muse, ChatGPT, Claude and Gemini accounts — without ever typing a password into this app.</p>
   <span class="shield">🛡️ No account-password fields &nbsp;·&nbsp; No password storage &nbsp;·&nbsp; Official login pages only</span>
 </header>
@@ -266,10 +352,17 @@
     <h2 id="globalSearchTitle">Global search</h2>
     <label for="globalSearch">Search profiles, vault briefs, prompts and snippets <span aria-hidden="true">(Ctrl+K)</span></label>
     <div class="row" style="margin-top:0">
-      <input id="globalSearch" type="search" placeholder="Type at least 2 characters…" autocomplete="off" aria-label="Global search across profiles, vault briefs, prompts and snippets" style="flex:1 1 220px;width:auto">
+      <input id="globalSearch" type="search" placeholder="Type at least 2 characters… (multiple words all must match)" autocomplete="off" aria-label="Global search across profiles, vault briefs, prompts and snippets" style="flex:1 1 220px;width:auto">
       <button id="globalClear" type="button">Clear</button>
     </div>
     <div id="globalResults" aria-live="polite"></div>
+  </section>
+  <section id="checklist" class="checklist" aria-labelledby="checklistTitle" hidden>
+    <h2 id="checklistTitle">Getting started</h2>
+    <p class="note" id="checklistNote"></p>
+    <div class="check-progress" role="progressbar" aria-label="Getting started progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="checklistBar"><span style="width:0%"></span></div>
+    <div id="checklistSteps"></div>
+    <div class="row"><button type="button" id="checklistDismiss">Hide checklist</button></div>
   </section>
   <div id="healthReminder" class="reminder" role="status" hidden></div>
   <div class="toolbar" role="search">
@@ -340,8 +433,15 @@
     <p class="note" id="vEditState" aria-live="polite"></p>
     <h3 style="margin:22px 0 8px">Saved briefs (this device only)</h3>
     <p class="note">Editing a saved brief and tapping “Save to vault” adds a new version (last 20 kept per brief, this device only, older ones pruned automatically). Use History on a brief to search versions, copy or download one, see a line diff, restore one, or delete old versions.</p>
+    <div class="toolbar" style="margin-top:0"><div class="grow">
     <label for="vSearch">Search saved briefs</label>
-    <input id="vSearch" type="search" placeholder="Search title or brief text…" autocomplete="off" aria-label="Search saved vault briefs" aria-describedby="vaultResultCount">
+    <input id="vSearch" type="search" placeholder="Search title or brief text…" autocomplete="off" aria-label="Search saved vault briefs" aria-describedby="vaultResultCount"></div>
+    <div><label for="vSort">Sort briefs</label>
+      <select id="vSort" aria-label="Sort saved briefs">
+        <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+        <option value="title">Title A–Z</option><option value="largest">Largest first</option>
+      </select></div></div>
+    <p class="note">★ Pin a brief to keep it on top in every sort.</p>
     <p class="sr-only" id="vaultResultCount" role="status" aria-live="polite"></p>
     <div id="vList" style="margin-top:14px"></div>
   </section>
@@ -371,6 +471,15 @@
       <button type="button" data-lib-filter="all" aria-pressed="true">All</button>
       <button type="button" data-lib-filter="prompt" aria-pressed="false">Prompts</button>
       <button type="button" data-lib-filter="snippet" aria-pressed="false">Snippets</button>
+      <button type="button" id="libFavOnly" aria-pressed="false">★ Favorites</button>
+    </div>
+    <div class="toolbar" style="margin-top:10px"><div>
+      <label for="libSort">Sort library</label>
+      <select id="libSort" aria-label="Sort prompt and snippet library">
+        <option value="used">Recently used</option><option value="copied">Most copied</option>
+        <option value="newest">Newest first</option><option value="title">Title A–Z</option>
+      </select></div>
+      <p class="note" style="align-self:end">★ favorites stay on top. Copy counts are local only; last-used variable values are remembered on this device (never secret-looking ones).</p>
     </div>
     <h3 style="margin:22px 0 4px">Prompt packs</h3>
     <p class="note">Export the library as one shareable JSON pack (schema v1), or import a pack — items merge in, exact duplicates and anything that looks like a secret are skipped, nothing is uploaded. Never put a password or API key in a pack.</p>
@@ -406,7 +515,11 @@
       <div class="stat"><span class="num" id="statStreak">0</span><span class="lbl">Day streak 🔥</span></div>
       <div class="stat"><span class="num" id="statToday">0</span><span class="lbl">Opens today</span></div>
       <div class="stat"><span class="num" id="statActiveDays">0</span><span class="lbl">Active days</span></div>
+      <div class="stat"><span class="num" id="statLast7">0</span><span class="lbl">Opens, last 7 days</span></div>
+      <div class="stat"><span class="num" id="statBestDay">0</span><span class="lbl">Best day (opens)</span></div>
+      <div class="stat"><span class="num" id="statAvgDay">0</span><span class="lbl">Avg / active day</span></div>
     </div>
+    <p class="note" id="statInsight" aria-live="polite"></p>
     <p class="note" id="statStreakNote" aria-live="polite"></p>
     <h3 style="margin:18px 0 6px">Opens per day (last 7 days)</h3>
     <div id="statDayBars" class="day-bars"></div>
@@ -415,7 +528,7 @@
     <h3 style="margin:18px 0 6px">Opens by service</h3>
     <div id="statBars"></div>
     <p class="note" id="statTopProfile" aria-live="polite"></p>
-    <div class="row"><button type="button" class="danger" id="statReset">Reset statistics</button></div>
+    <div class="row"><button type="button" id="statCsv">Download stats CSV (counts only)</button><button type="button" class="danger" id="statReset">Reset statistics</button></div>
   </section>
 
   <section id="settings" aria-labelledby="settingsTitle">
@@ -543,7 +656,7 @@
     </ul>
   </section>
 </main>
-<footer>Multi AI Switcher v1.3.0 · Your accounts stay yours. This app stores only profile names you choose, local last-opened times, counts, and your own vault/library text on this device — never passwords, never tokens.</footer>
+<footer>Multi AI Switcher v1.4.0 · Your accounts stay yours. This app stores only profile names you choose, local last-opened times, counts, and your own vault/library text on this device — never passwords, never tokens.</footer>
 
 <dialog id="profileDialog" aria-labelledby="profileDialogTitle">
   <h2 id="profileDialogTitle" style="margin:0">Add profile</h2>
@@ -646,18 +759,35 @@
 
 <script>
 "use strict";
-const APP_VERSION="1.3.0";
+const APP_VERSION="1.4.0";
 const SERVICES={
   Muse:{url:"https://muse.ai",color:"#2f6b57",letter:"M"},
   ChatGPT:{url:"https://chatgpt.com",color:"#3a3a3a",letter:"G"},
   Claude:{url:"https://claude.ai",color:"#8a4b1f",letter:"C"},
   Gemini:{url:"https://gemini.google.com",color:"#4a5548",letter:"✦"}
 };
-const PALETTE=["#2f6b57","#3a3a3a","#8a4b1f","#4a5548","#5b4a68","#31556e","#6e3131","#6e5a31","#315e5e","#555555"];
+/* Avatar colours: the same 8 matte pastels, same order/names as Android
+   MatteTheme.profileColors (dark initial on pastel, >=7:1). Legacy dark
+   colours from older versions stay valid so saved profiles never lose
+   their colour; inkFor() picks readable initial text for either. */
+const PALETTE=["#7fc7a5","#deb878","#8cbee6","#e2a0aa","#6ebeb9","#d2c396","#a5dcb4","#d7967d"];
+const PALETTE_NAMES=["Green","Amber","Blue","Rose","Teal","Sand","Mint","Clay"];
+const LEGACY_COLORS=["#2f6b57","#3a3a3a","#8a4b1f","#4a5548","#5b4a68","#31556e","#6e3131","#6e5a31","#315e5e","#555555"];
+const relLum=hex=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+  .map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4));
+  return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]};
+const contrast=(a,b)=>{const x=relLum(a),y=relLum(b);
+  return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)};
+const inkFor=hex=>contrast("#0a0a09",hex)>=contrast("#ffffff",hex)?"#0a0a09":"#ffffff";
+/* Accents: identical set/order/names to Android MatteTheme.accents.
+   Every preset is >=7:1 as text on card and with dark text on top. */
 const ACCENTS=[
-  {name:"Soft green",value:"#7fc7a5"},{name:"Amber",value:"#e0b56a"},
-  {name:"Sky",value:"#7fb3c7"},{name:"Rose",value:"#d99aa6"},{name:"Mono white",value:"#f5f5f2"}
+  {name:"Soft green",value:"#7fc7a5"},{name:"Warm amber",value:"#deb878"},
+  {name:"Sky blue",value:"#8cbee6"},{name:"Soft rose",value:"#e2a0aa"},
+  {name:"Teal",value:"#6ebeb9"},{name:"Sand",value:"#d2c396"},
+  {name:"Mint",value:"#a5dcb4"},{name:"Clay",value:"#d7967d"}
 ];
+const LEGACY_ACCENTS={"#e0b56a":"#deb878","#7fb3c7":"#8cbee6","#d99aa6":"#e2a0aa","#f5f5f2":"#a5dcb4"};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let toastTimer=null;
@@ -715,6 +845,142 @@ async function readImportFile(file,maxBytes,extensions,label){
   try{return await file.text()}
   catch(e){throw new Error("Could not read \u201C"+String(file.name||"that file")+
     "\u201D — it may have moved or lost permission. Nothing was changed.")}}
+
+/* WAVE3-START pure helpers (unit-tested in tests/wave3-features.test.js).
+   No DOM, no storage, no network: callers pass data in. Nothing here ever
+   handles account passwords — login stays on official sites only. */
+function searchNormalize(text){
+  /* NFKD + strip Latin combining accents only (U+0300–U+036F): Bangla vowel
+     signs are combining marks too and must survive. ZW chars dropped. */
+  return String(text==null?"":text).normalize("NFKD")
+    .replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g,"").toLowerCase();
+}
+function searchTokens(query){
+  return [...new Set(searchNormalize(query).split(/\s+/).filter(Boolean))].slice(0,8);
+}
+function searchScore(fields,query){
+  /* fields: {title,tags,body}. Every query word must match somewhere (AND);
+     title hits outrank tag hits, which outrank body hits; word-prefix and
+     exact-title matches earn a bonus. Returns -1 for no match. */
+  const tokens=searchTokens(query);if(!tokens.length)return -1;
+  const title=searchNormalize(fields&&fields.title),
+    tags=searchNormalize(Array.isArray(fields&&fields.tags)?fields.tags.join(" "):(fields&&fields.tags)),
+    body=searchNormalize(fields&&fields.body);
+  const words=t=>t.split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);
+  const titleWords=words(title),tagWords=words(tags);
+  let score=0;
+  for(const tok of tokens){
+    let best=0;
+    if(title===tok)best=120;
+    else if(titleWords.some(w=>w.startsWith(tok)))best=80;
+    else if(title.includes(tok))best=55;
+    if(tagWords.some(w=>w.startsWith(tok)))best=Math.max(best,45);
+    else if(tags.includes(tok))best=Math.max(best,30);
+    if(body.includes(tok))best=Math.max(best,12);
+    if(!best)return -1;
+    score+=best;
+  }
+  if(tokens.length>1&&title.includes(tokens.join(" ")))score+=40;
+  return score;
+}
+function searchMatches(text,query){
+  const tokens=searchTokens(query);if(!tokens.length)return true;
+  const hay=searchNormalize(text);
+  return tokens.every(t=>hay.includes(t));
+}
+function searchSnippet(text,query,radius){
+  const raw=String(text==null?"":text).replace(/\s+/g," ").trim();
+  const r=Math.max(20,Math.min(160,radius||60));
+  if(raw.length<=r*2)return raw;
+  const hay=searchNormalize(raw);
+  let at=-1;
+  for(const tok of searchTokens(query)){const i=hay.indexOf(tok);if(i>=0&&(at<0||i<at))at=i}
+  if(at<0)return raw.slice(0,r*2).trim()+"…";
+  const start=Math.max(0,at-r),end=Math.min(raw.length,at+r);
+  return (start>0?"…":"")+raw.slice(start,end).trim()+(end<raw.length?"…":"");
+}
+function recentSearchesAdd(list,query,isSecret){
+  const q=String(query||"").trim().replace(/\s+/g," ").slice(0,60);
+  const clean=(Array.isArray(list)?list:[]).filter(x=>typeof x==="string"&&x.trim())
+    .map(x=>x.trim().slice(0,60));
+  if(q.length<2||(typeof isSecret==="function"&&isSecret(q)))return clean.slice(0,8);
+  return [q,...clean.filter(x=>searchNormalize(x)!==searchNormalize(q))].slice(0,8);
+}
+function vaultSortItems(items,mode){
+  const by={
+    newest:(a,b)=>(b.at||0)-(a.at||0),
+    oldest:(a,b)=>(a.at||0)-(b.at||0),
+    title:(a,b)=>String(a.title||"").localeCompare(String(b.title||"")),
+    largest:(a,b)=>String(b.brief||"").length-String(a.brief||"").length};
+  const cmp=by[mode]||by.newest;
+  return [...(Array.isArray(items)?items:[])].sort((a,b)=>
+    ((b.pinned?1:0)-(a.pinned?1:0))||cmp(a,b));
+}
+function librarySortItems(items,mode){
+  const by={
+    used:(a,b)=>((b.lastUsed||0)-(a.lastUsed||0))||((b.at||0)-(a.at||0)),
+    copied:(a,b)=>((b.useCount||0)-(a.useCount||0))||((b.lastUsed||0)-(a.lastUsed||0)),
+    newest:(a,b)=>(b.at||0)-(a.at||0),
+    title:(a,b)=>String(a.title||"").localeCompare(String(b.title||""))};
+  const cmp=by[mode]||by.used;
+  return [...(Array.isArray(items)?items:[])].sort((a,b)=>
+    ((b.favorite?1:0)-(a.favorite?1:0))||cmp(a,b));
+}
+function sanitizeVarMemory(obj,isSecret){
+  const out={};
+  if(!obj||typeof obj!=="object"||Array.isArray(obj))return out;
+  for(const [k,v] of Object.entries(obj).slice(0,60)){
+    const key=String(k).trim().slice(0,40),val=String(v==null?"":v).slice(0,200);
+    if(!key||!val)continue;
+    if(typeof isSecret==="function"&&(isSecret(key)||isSecret(val)))continue;
+    out[key]=val;
+    if(Object.keys(out).length>=40)break;
+  }
+  return out;
+}
+function statsInsights(perDay,last14Keys){
+  const day=k=>{const d=perDay&&perDay[k];
+    return {opens:Math.max(0,Math.floor(Number(d&&d.opens)||0)),
+            switches:Math.max(0,Math.floor(Number(d&&d.switches)||0))}};
+  const keys=Array.isArray(last14Keys)?last14Keys:[];
+  const sum=ks=>ks.reduce((n,k)=>n+day(k).opens,0);
+  const last7=sum(keys.slice(-7)),prev7=sum(keys.slice(0,Math.max(0,keys.length-7)));
+  let totalOpens=0,totalSwitches=0,activeDays=0,bestDay={key:null,opens:0};
+  for(const k of Object.keys(perDay||{})){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;
+    const d=day(k);totalOpens+=d.opens;totalSwitches+=d.switches;
+    if(d.opens>0)activeDays++;
+    if(d.opens>bestDay.opens)bestDay={key:k,opens:d.opens};
+  }
+  return {last7,prev7,
+    deltaPct:prev7>0?Math.round((last7-prev7)/prev7*100):(last7>0?100:0),
+    totalOpens,totalSwitches,activeDays,bestDay,
+    avgPerActiveDay:activeDays?Math.round(totalOpens/activeDays*10)/10:0,
+    switchRate:totalOpens?Math.round(totalSwitches/totalOpens*100):0};
+}
+function statsCsv(perDay){
+  const rows=["date,opens,switches"];
+  for(const k of Object.keys(perDay||{}).sort()){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;
+    const d=perDay[k]||{};
+    rows.push(k+","+Math.max(0,Math.floor(Number(d.opens)||0))+","+
+      Math.max(0,Math.floor(Number(d.switches)||0)));
+  }
+  return rows.join("\n")+"\n";
+}
+const CHECKLIST_STEPS=["profile","open","vault","prompt","search","backup"];
+function onboardingProgress(flags){
+  const f=flags&&typeof flags==="object"?flags:{};
+  const done=CHECKLIST_STEPS.filter(k=>f[k]===true);
+  return {done:done.length,total:CHECKLIST_STEPS.length,
+    pct:Math.round(done.length/CHECKLIST_STEPS.length*100),
+    next:CHECKLIST_STEPS.find(k=>f[k]!==true)||null,complete:done.length===CHECKLIST_STEPS.length};
+}
+function wordCount(text){
+  const t=String(text==null?"":text).trim();
+  return t?t.split(/\s+/).length:0;
+}
+/* WAVE3-END */
 function copyText(text,okMsg,failMsg){
   if(!navigator.clipboard||!navigator.clipboard.writeText){toast(failMsg,"error");return}
   navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>toast(failMsg,"error"))}
@@ -729,8 +995,22 @@ function safeStoredJSON(key,fallback){
 let settings=Object.assign({accent:"#7fc7a5",density:"comfortable",confirmClear:true,sort:"manual",fontSize:100,reminderDays:7,gestures:true},
   safeStoredJSON("mas_settings",{}));
 function saveSettings(){localStorage.setItem("mas_settings",JSON.stringify(settings));applySettings()}
+/* Apply an accent with guaranteed contrast: if a custom colour is too dark
+   to read as text on the card (<4.5:1), brighten it toward white until it
+   passes, and pick on-accent text by real contrast ratio (not a luminance
+   guess). Returns true when the colour had to be brightened. */
+function applyAccent(hex){
+  let rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),adjusted=false;
+  const toHex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+  while(contrast(toHex(rgb),"#171716")<4.5&&rgb.some(v=>v<255)){
+    rgb=rgb.map(v=>v+(255-v)*0.12);adjusted=true}
+  const value=toHex(rgb);
+  document.documentElement.style.setProperty("--accent",value);
+  document.documentElement.style.setProperty("--on-accent",inkFor(value));
+  return adjusted}
 function applySettings(){
-  document.documentElement.style.setProperty("--accent",settings.accent);
+  if(LEGACY_ACCENTS[settings.accent])settings.accent=LEGACY_ACCENTS[settings.accent];
+  const accentAdjusted=/^#[0-9a-f]{6}$/i.test(settings.accent||"")?applyAccent(settings.accent):false;
   document.body.dataset.density=settings.density;
   $("confirmClear").checked=!!settings.confirmClear;
   $("sortSelect").value=settings.sort;
@@ -741,19 +1021,16 @@ function applySettings(){
     b.setAttribute("aria-pressed",String(on));b.textContent=on?"✓":"";
   });
   const acc=ACCENTS.find(a=>a.value===settings.accent);
-  $("accentName").textContent=acc?("Selected: "+acc.name):("Selected: Custom "+settings.accent);
+  $("accentName").textContent=(acc?("Selected: "+acc.name):("Selected: Custom "+settings.accent))+(accentAdjusted?" (brightened for contrast)":"");
   document.documentElement.style.setProperty("--font-scale",String((settings.fontSize||100)/100));
   const hex=/^#[0-9a-f]{6}$/i.test(settings.accent)?settings.accent:"#7fc7a5";
-  const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-  const lum=0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2];
-  document.documentElement.style.setProperty("--on-accent",lum>0.55?"#0b0b0b":"#ffffff");
   $("customAccent").value=hex;$("customAccentHex").textContent=hex;
   document.querySelectorAll("[data-font-size]").forEach(b=>
     b.setAttribute("aria-pressed",String(Number(b.dataset.fontSize)===Number(settings.fontSize))));
   $("reminderDays").value=String(settings.reminderDays);
   $("gestureToggle").checked=!!settings.gestures;
   $("edgeHandle").hidden=!settings.gestures;
-  delete settings.lang; /* English-only UI (v1.3.0); drop any legacy language setting */
+  delete settings.lang; /* English-only UI (v1.3.1); drop any legacy language setting */
   document.documentElement.lang="en";
 }
 ACCENTS.forEach(a=>{
@@ -769,7 +1046,7 @@ $("confirmClear").onchange=e=>{settings.confirmClear=e.target.checked;saveSettin
 $("sortSelect").onchange=e=>{settings.sort=e.target.value;saveSettings();render()};
 const saveSettingsDebounced=debounce(saveSettings,150);
 $("customAccent").addEventListener("input",e=>{settings.accent=e.target.value;
-  document.documentElement.style.setProperty("--accent",settings.accent);saveSettingsDebounced()});
+  applyAccent(settings.accent);saveSettingsDebounced()});
 document.querySelectorAll("[data-font-size]").forEach(b=>{
   b.onclick=()=>{settings.fontSize=Number(b.dataset.fontSize);saveSettings();toast("Text size: "+b.textContent)};
 });
@@ -865,6 +1142,13 @@ function renderStats(pop){
     fragProf.appendChild(row);
   });
   profBars.appendChild(fragProf);
+  const keys14=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(13-i));return dayKey(d)});
+  const ins=statsInsights(perDay,keys14);
+  set("statLast7",ins.last7);set("statBestDay",ins.bestDay.opens);set("statAvgDay",ins.avgPerActiveDay);
+  $("statInsight").textContent=ins.totalOpens
+    ?"Last 7 days: "+ins.last7+" opens ("+(ins.deltaPct>=0?"+":"")+ins.deltaPct+"% vs the 7 days before) · "+
+     ins.switchRate+"% of opens were switches · best day "+ins.bestDay.key+" ("+ins.bestDay.opens+" opens). Counts only, on this device."
+    :"Insights appear after your first profile open — counts only, on this device.";
   const top=[...profiles].sort((a,b)=>(b.openCount||0)-(a.openCount||0))[0];
   $("statTopProfile").textContent=top&&(top.openCount||0)>0
     ?"Most opened profile: "+top.name+" ("+top.openCount+" opens on this device)."
@@ -925,7 +1209,7 @@ function migrate(p){
   const num=v=>typeof v==="number"&&Number.isFinite(v)?v:null;
   return {id:typeof p.id==="string"&&/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(p.id)?p.id:uid(),
     name:p.name.trim().slice(0,40),svc:p.svc,
-    color:PALETTE.includes(p.color)?p.color:SERVICES[p.svc].color,
+    color:(PALETTE.includes(p.color)||LEGACY_COLORS.includes(p.color))?p.color:SERVICES[p.svc].color,
     initial:((typeof p.initial==="string"&&p.initial.trim())||p.name.trim().charAt(0)||SERVICES[p.svc].letter).slice(0,2).toUpperCase(),
     tags:Array.isArray(p.tags)?[...new Set(p.tags.map(t=>String(t).trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5):[],
     lastOpened:num(p.lastOpened),
@@ -993,7 +1277,7 @@ function renderPinned(){
     b.style.setProperty("--i",Math.min(i,8));
     b.setAttribute("aria-label","Open pinned favorite "+p.name+" ("+p.svc+") on its official site");
     b.innerHTML='<span aria-hidden="true">★</span><span class="drawer-avatar" aria-hidden="true"></span><span></span>';
-    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.style.color=inkFor(p.color);av.textContent=p.initial;
     b.querySelector("span:last-child").textContent=p.name;
     b.onclick=()=>openProfile(p);frag.appendChild(b);
   });
@@ -1015,19 +1299,18 @@ function renderRecent(){
     b.style.setProperty("--i",Math.min(i,8));
     b.setAttribute("aria-label","Quick switch to "+p.name+" ("+p.svc+"), "+relTime(p.lastOpened));
     b.innerHTML='<span class="drawer-avatar" aria-hidden="true"></span><span></span>';
-    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.style.color=inkFor(p.color);av.textContent=p.initial;
     b.querySelector("span:last-child").textContent=p.name;
     b.onclick=()=>openProfile(p);frag.appendChild(b);
   });
   row.appendChild(frag);
 }
 function visibleProfiles(){
-  const q=$("profileSearch").value.trim().toLowerCase();
+  const q=$("profileSearch").value.trim();
   let list=profiles.filter(p=>
     (activeFilter==="all"||(activeFilter==="fav"&&p.favorite)||(activeFilter.startsWith("svc:")&&p.svc===activeFilter.slice(4))||
      (activeFilter.startsWith("tag:")&&(p.tags||[]).includes(activeFilter.slice(4))))&&
-    (!q||p.name.toLowerCase().includes(q)||p.svc.toLowerCase().includes(q)||
-     (p.tags||[]).some(t=>t.includes(q))||(p.notes||"").toLowerCase().includes(q)));
+    searchMatches(p.name+" "+p.svc+" "+(p.tags||[]).join(" ")+" "+(p.notes||""),q));
   if(settings.sort==="recent")list=[...list].sort((a,b)=>(b.lastOpened||0)-(a.lastOpened||0));
   if(settings.sort==="name")list=[...list].sort((a,b)=>a.name.localeCompare(b.name));
   if(settings.sort==="favorites")list=[...list].sort((a,b)=>(b.favorite-a.favorite)||((b.pinnedAt||0)-(a.pinnedAt||0))||(b.lastOpened||0)-(a.lastOpened||0));
@@ -1058,7 +1341,7 @@ function renderDrawer(){
     b.setAttribute("aria-label","Switch to "+p.name+" ("+p.svc+")"+(p.favorite?", favorite":"")+(p.id===activeId?", currently active":""));
     b.innerHTML='<span class="drawer-avatar"></span><span><b></b><small></small></span>'+
       (p.id===activeId?'<span class="active-dot">● active</span>':'');
-    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.textContent=p.initial;
+    const av=b.querySelector(".drawer-avatar");av.style.background=p.color;av.style.color=inkFor(p.color);av.textContent=p.initial;
     b.querySelector("b").textContent=(p.favorite?"★ ":"")+p.name;
     b.querySelector("small").textContent=p.svc+" · "+relTime(p.lastOpened)+" · "+healthOf(p).label;
     b.onclick=()=>{closeDrawer();openProfile(p)};
@@ -1097,7 +1380,7 @@ function render(){
       '<button type="button" data-up aria-label="Move profile up">↑</button>'+
       '<button type="button" data-down aria-label="Move profile down">↓</button>'+
       '<button type="button" data-clear>Clear data</button><button type="button" class="danger" data-del>Delete</button></div>';
-    const av=d.querySelector(".avatar");av.style.background=p.color;av.textContent=p.initial;
+    const av=d.querySelector(".avatar");av.style.background=p.color;av.style.color=inkFor(p.color);av.textContent=p.initial;
     d.querySelector("h3").textContent=p.name;
     const favBtn=d.querySelector("[data-fav]");
     favBtn.textContent=p.favorite?"★":"☆";
@@ -1194,7 +1477,7 @@ function render(){
     add.setAttribute("aria-label","Add a new profile");
     add.onclick=()=>openProfileDialog(null);grid.appendChild(add);
   }
-  renderDrawer();renderChips();renderPinned();renderRecent();renderHealthReminder();scheduleStats();
+  renderDrawer();renderChips();renderPinned();renderRecent();renderHealthReminder();scheduleStats();renderChecklist();
   if(typeof renderMacros==="function")renderMacros();
 }
 $("profileSearch").addEventListener("input",debounce(render));
@@ -1248,9 +1531,10 @@ document.querySelectorAll("[data-drawer-link]").forEach(b=>{
 
 /* ---------- add / edit dialog ---------- */
 let editingId=null,chosenColor=PALETTE[0];
-PALETTE.forEach(c=>{
+PALETTE.forEach((c,i)=>{
   const b=document.createElement("button");b.className="swatch";b.style.background=c;b.dataset.value=c;
-  b.setAttribute("aria-label","Avatar color "+c);b.setAttribute("aria-pressed","false");
+  b.setAttribute("aria-label","Avatar color: "+PALETTE_NAMES[i]);b.title=PALETTE_NAMES[i];
+  b.setAttribute("aria-pressed","false");
   b.onclick=()=>{chosenColor=c;syncProfileSwatches()};
   $("profileSwatches").appendChild(b);
 });
@@ -1299,7 +1583,7 @@ $("saveBtn").onclick=()=>{
     if(!activeId)activeId=p.id;
     toast("Added "+name);
   }
-  save();render();$("profileDialog").close();
+  save();render();$("profileDialog").close();checklistFlag("profile");
 };
 
 /* ---------- Context Vault ---------- */
@@ -1330,7 +1614,7 @@ function vaultNormalize(items){
     seenIds.add(id);
     return {id,
       title:String(x.title||"Brief").slice(0,80),from:String(x.from||"").slice(0,60),
-      brief,at,versions};
+      brief,at,versions,pinned:x.pinned===true};
   });
 }
 const vLoad=()=>{try{return vaultNormalize(JSON.parse(localStorage.getItem(vKey)||"[]"))}catch(e){return[]}};
@@ -1626,23 +1910,28 @@ function makeBrief(text, from, opts) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { makeBrief, extractBrief, redactVaultSecrets, VAULT_BRIEF_DEFAULTS };
 }
+let vaultSort=localStorage.getItem("mas_vault_sort")||"newest";
+if(!["newest","oldest","title","largest"].includes(vaultSort))vaultSort="newest";
+$("vSort").value=vaultSort;
+$("vSort").onchange=e=>{vaultSort=e.target.value;localStorage.setItem("mas_vault_sort",vaultSort);vRender()};
 function vRender(){
+  renderChecklist();
   const list=$("vList"),items=vLoad();
-  const q=$("vSearch").value.trim().toLowerCase();
-  const shown=items.map((it,i)=>({it,i})).filter(({it})=>
-    !q||(it.title+" "+(it.from||"")+" "+it.brief).toLowerCase().includes(q));
+  const q=$("vSearch").value.trim();
+  const shown=vaultSortItems(items.filter(it=>
+    searchMatches(it.title+" "+(it.from||"")+" "+it.brief,q)),vaultSort);
   list.innerHTML="";
   $("vaultResultCount").textContent=shown.length+" of "+items.length+" saved brief(s) shown.";
   if(!items.length){list.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🗄️</span><b>No saved briefs yet</b>Make a transfer brief above and tap “Save to vault” — it stays on this device only.</div>';return}
   if(!shown.length){list.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🔍</span><b>No briefs match your search</b>Try different words, or clear the vault search.<div class="row"><button type="button" id="vaultEmptyClear">Clear vault search</button></div></div>';
     $("vaultEmptyClear").onclick=()=>{$("vSearch").value="";vRender();$("vSearch").focus()};return}
   const frag=document.createDocumentFragment();
-  shown.forEach(({it,i})=>{
+  shown.forEach(it=>{
     const d=document.createElement("div");d.className="card";d.style.marginBottom="10px";
-    d.innerHTML="<h3></h3><div class='svc'></div><div class='row'><button type='button' data-open>Open</button><button type='button' data-copy>Copy</button><button type='button' data-history>History</button><button type='button' class='danger' data-del>Delete</button></div>";
-    d.querySelector("h3").textContent=it.title;
+    d.innerHTML="<h3></h3><div class='svc'></div><div class='row'><button type='button' data-open>Open</button><button type='button' data-copy>Copy</button><button type='button' data-pin></button><button type='button' data-dupe>Duplicate</button><button type='button' data-history>History</button><button type='button' class='danger' data-del>Delete</button></div>";
+    d.querySelector("h3").textContent=(it.pinned?"★ ":"")+it.title;
     const histChars=it.versions.reduce((n,v)=>n+v.brief.length,0);
-    d.querySelector(".svc").textContent=new Date(it.at).toLocaleString()+" · local only · v"+it.versions.length+
+    d.querySelector(".svc").textContent=new Date(it.at).toLocaleString()+" · "+wordCount(it.brief).toLocaleString()+" words · local only · v"+it.versions.length+
       (it.versions.length>1?" ("+it.versions.length+" versions, ~"+Math.max(1,Math.round(histChars/1024))+" KB history)":"");
     d.querySelector("[data-open]").setAttribute("aria-label","Open brief "+it.title);
     d.querySelector("[data-open]").onclick=()=>{$("vBrief").value=it.brief;$("vFrom").value=it.from||"";
@@ -1651,11 +1940,27 @@ function vRender(){
     d.querySelector("[data-history]").onclick=()=>openVaultHistory(it.id);
     d.querySelector("[data-copy]").setAttribute("aria-label","Copy brief "+it.title);
     d.querySelector("[data-copy]").onclick=()=>copyText(it.brief,"Brief copied. Paste it into the other profile.","Copy failed here — open the brief and copy it manually.");
+    const pinBtn=d.querySelector("[data-pin]");
+    pinBtn.textContent=it.pinned?"★ Pinned":"☆ Pin";
+    pinBtn.setAttribute("aria-pressed",String(!!it.pinned));
+    pinBtn.setAttribute("aria-label",(it.pinned?"Unpin brief ":"Pin brief ")+it.title);
+    pinBtn.onclick=()=>{const v=vLoad(),t=v.find(x=>x.id===it.id);if(!t)return;
+      t.pinned=!t.pinned;vStore(v);vRender();
+      toast(t.pinned?"★ Brief pinned to the top.":"Brief unpinned.")};
+    d.querySelector("[data-dupe]").setAttribute("aria-label","Duplicate brief "+it.title);
+    d.querySelector("[data-dupe]").onclick=()=>{
+      const v=vLoad();
+      if(v.length>=VAULT_MAX_BRIEFS){toast("Vault is full ("+VAULT_MAX_BRIEFS+" briefs) — delete one first.","error");return}
+      v.unshift({id:uid(),title:(it.title+" (copy)").slice(0,80),from:it.from||"",
+        brief:it.brief,at:Date.now(),pinned:false,
+        versions:[{at:Date.now(),brief:it.brief,from:it.from||""}]});
+      vStore(v);vRender();toast("Brief duplicated.");
+    };
     d.querySelector("[data-del]").setAttribute("aria-label","Delete brief "+it.title);
     d.querySelector("[data-del]").onclick=()=>{
       if(!confirmIfNeeded("Delete this brief from this device?"))return;
-      const v=vLoad();if(vEditingId===it.id)vEditingId=null;
-      v.splice(i,1);vStore(v);vRender();vEditState();toast("Brief deleted");
+      if(vEditingId===it.id)vEditingId=null;
+      vStore(vLoad().filter(x=>x.id!==it.id));vRender();vEditState();toast("Brief deleted");
     };
     frag.appendChild(d);
   });
@@ -1973,9 +2278,22 @@ $("vImport").onchange=async e=>{
 const libKey="mas_library";
 function libraryLoad(){
   try{const v=JSON.parse(localStorage.getItem(libKey)||"[]");
-    return Array.isArray(v)?v.filter(x=>x&&typeof x.title==="string"&&typeof x.body==="string"):[];
+    if(!Array.isArray(v))return [];
+    return v.filter(x=>x&&typeof x.title==="string"&&typeof x.body==="string").map(x=>({
+      id:typeof x.id==="string"&&x.id?x.id:uid(),
+      kind:x.kind==="snippet"?"snippet":"prompt",
+      title:x.title.slice(0,70),
+      tags:Array.isArray(x.tags)?[...new Set(x.tags.map(t=>String(t).trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5):[],
+      body:x.body.slice(0,8000),
+      at:typeof x.at==="number"&&Number.isFinite(x.at)?x.at:Date.now(),
+      favorite:x.favorite===true,
+      useCount:Math.max(0,Math.min(1000000,Math.floor(Number(x.useCount)||0))),
+      lastUsed:typeof x.lastUsed==="number"&&Number.isFinite(x.lastUsed)?x.lastUsed:null}));
   }catch(e){return []}
 }
+const varMemKey="mas_lib_vars";
+function varMemoryLoad(){try{return sanitizeVarMemory(JSON.parse(localStorage.getItem(varMemKey)||"{}"),looksSecret)}catch(e){return{}}}
+function varMemorySave(mem){try{localStorage.setItem(varMemKey,JSON.stringify(sanitizeVarMemory(mem,looksSecret)))}catch(e){}}
 const librarySave=v=>localStorage.setItem(libKey,JSON.stringify(v));
 if(localStorage.getItem(libKey)===null){
   librarySave([
@@ -1987,18 +2305,30 @@ if(localStorage.getItem(libKey)===null){
      body:"Hi {{name}}, just following up on this — please let me know if you need anything else from my side. Thank you!",at:Date.now()}
   ]);
 }
-let libEditingId=null,libFilter="all";
+let libEditingId=null,libFilter="all",libFavOnly=false;
+let libSort=localStorage.getItem("mas_lib_sort")||"used";
+if(!["used","copied","newest","title"].includes(libSort))libSort="used";
+$("libSort").value=libSort;
+$("libSort").onchange=e=>{libSort=e.target.value;localStorage.setItem("mas_lib_sort",libSort);renderLibrary()};
+$("libFavOnly").onclick=()=>{libFavOnly=!libFavOnly;
+  $("libFavOnly").setAttribute("aria-pressed",String(libFavOnly));renderLibrary()};
 const libVars=body=>[...new Set([...String(body).matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)].map(m=>m[1].trim()))];
 function libCopy(item){
   let text=item.body;
+  const mem=varMemoryLoad();
   for(const v of libVars(text)){
-    const answer=prompt("Fill in {{"+v+"}} for “"+item.title+"”:","");
+    const answer=prompt("Fill in {{"+v+"}} for “"+item.title+"”:",mem[v]||"");
     if(answer===null){toast("Copy cancelled.");return}
+    if(answer&&!looksSecret(answer))mem[v]=answer.slice(0,200);
     text=text.split("{{"+v+"}}").join(answer)
       .replace(new RegExp("\\{\\{\\s*"+v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*\\}\\}","g"),()=>answer);
   }
+  varMemorySave(mem);
   navigator.clipboard.writeText(text)
-    .then(()=>{statsBump(st=>st.copies++);toast("Copied “"+item.title+"” — paste it into any profile.")})
+    .then(()=>{statsBump(st=>st.copies++);
+      const items=libraryLoad(),t=items.find(x=>x.id===item.id);
+      if(t){t.useCount=(t.useCount||0)+1;t.lastUsed=Date.now();librarySave(items);renderLibrary()}
+      toast("Copied “"+item.title+"” — paste it into any profile.")})
     .catch(()=>toast("Copy failed here — open Edit and copy the text manually."));
 }
 function libEdit(item){
@@ -2025,13 +2355,16 @@ $("libSave").onclick=()=>{
   if(!body){toast("Write the prompt/snippet text first.");$("libBody").focus();return}
   if(looksSecret(title+"\n"+body)){toast("That looks like it contains a password or key — remove it before saving. The library is plain local text.");
     $("libBody").focus();return}
+  const items=libraryLoad();
+  const prev=libEditingId?items.find(x=>x.id===libEditingId):null;
   const item={id:libEditingId||uid(),kind:$("libKind").value,title:title.slice(0,70),
     tags:[...new Set($("libTags").value.split(",").map(t=>t.trim().toLowerCase().slice(0,20)).filter(Boolean))].slice(0,5),
-    body:body.slice(0,8000),at:Date.now()};
-  const items=libraryLoad();
+    body:body.slice(0,8000),at:prev?prev.at:Date.now(),
+    favorite:prev?!!prev.favorite:false,useCount:prev?prev.useCount||0:0,
+    lastUsed:prev?prev.lastUsed||null:null};
   const idx=items.findIndex(x=>x.id===item.id);
   if(idx>=0)items[idx]=item;else items.unshift(item);
-  librarySave(items);libResetForm();renderLibrary();renderStats();
+  librarySave(items);libResetForm();renderLibrary();renderStats();checklistFlag("prompt");
   toast((idx>=0?"Updated “":"Saved “")+title+"” in your local library.");
 };
 document.querySelectorAll("[data-lib-filter]").forEach(b=>{
@@ -2043,14 +2376,17 @@ document.querySelectorAll("[data-lib-filter]").forEach(b=>{
 $("libSearch").addEventListener("input",debounce(renderLibrary));
 function renderLibrary(){
   const box=$("libList");if(!box)return;
-  const q=$("libSearch").value.trim().toLowerCase(),items=libraryLoad();
-  const shown=items.filter(it=>(libFilter==="all"||it.kind===libFilter)&&
-    (!q||(it.title+" "+(it.tags||[]).join(" ")+" "+it.body).toLowerCase().includes(q)));
+  renderChecklist();
+  const q=$("libSearch").value.trim(),items=libraryLoad();
+  const shown=librarySortItems(items.filter(it=>(libFilter==="all"||it.kind===libFilter)&&
+    (!libFavOnly||it.favorite)&&
+    searchMatches(it.title+" "+(it.tags||[]).join(" ")+" "+it.body,q)),libSort);
   box.innerHTML="";
   $("libraryResultCount").textContent=shown.length+" of "+items.length+" library item(s) shown.";
   if(!items.length){box.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">📚</span><b>Library is empty</b>Save your first reusable prompt or snippet above, or import a prompt pack below.</div>';return}
   if(!shown.length){box.innerHTML='<div class="empty"><span class="empty-ico" aria-hidden="true">🔍</span><b>Nothing matches</b>Try different search words, or clear the search and filter.<div class="row"><button type="button" id="libEmptyClear">Clear search &amp; filter</button></div></div>';
-    $("libEmptyClear").onclick=()=>{$("libSearch").value="";libFilter="all";
+    $("libEmptyClear").onclick=()=>{$("libSearch").value="";libFilter="all";libFavOnly=false;
+      $("libFavOnly").setAttribute("aria-pressed","false");
       document.querySelectorAll("[data-lib-filter]").forEach(b=>
         b.setAttribute("aria-pressed",String(b.dataset.libFilter==="all")));
       renderLibrary();$("libSearch").focus()};return}
@@ -2060,6 +2396,7 @@ function renderLibrary(){
     d.innerHTML='<span class="kind-badge"></span><h3 style="margin:0"></h3><div class="tags"></div>'+
       '<p class="lib-body"></p><div class="vars"></div>'+
       '<div class="row"><button type="button" class="primary small" data-copy>Copy</button>'+
+      '<button type="button" class="small" data-fav></button>'+
       '<button type="button" class="small" data-edit>Edit</button><button type="button" class="small" data-dupe>Duplicate</button>'+
       '<button type="button" class="small danger" data-del>Delete</button></div>';
     const badge=d.querySelector(".kind-badge");
@@ -2069,7 +2406,16 @@ function renderLibrary(){
     (it.tags||[]).forEach(t=>{const sp=document.createElement("span");sp.className="tag";sp.textContent="#"+t;tw.appendChild(sp)});
     d.querySelector(".lib-body").textContent=it.body;
     const vars=libVars(it.body);
-    d.querySelector(".vars").textContent=vars.length?"Variables: "+vars.map(v=>"{{"+v+"}}").join("  "):"";
+    d.querySelector(".vars").textContent=(vars.length?"Variables: "+vars.map(v=>"{{"+v+"}}").join("  "):"")+
+      (it.useCount?" · copied "+it.useCount+"×":"")+
+      (it.lastUsed?" · last used "+new Date(it.lastUsed).toLocaleDateString():"");
+    const favBtn=d.querySelector("[data-fav]");
+    favBtn.textContent=it.favorite?"★ Favorite":"☆ Favorite";
+    favBtn.setAttribute("aria-pressed",String(!!it.favorite));
+    favBtn.setAttribute("aria-label",(it.favorite?"Remove favorite ":"Mark favorite ")+it.title);
+    favBtn.onclick=()=>{const items2=libraryLoad(),t=items2.find(x=>x.id===it.id);if(!t)return;
+      t.favorite=!t.favorite;librarySave(items2);renderLibrary();
+      toast(t.favorite?"★ “"+it.title+"” pinned on top.":"Removed “"+it.title+"” from favorites.")};
     d.querySelector("[data-copy]").setAttribute("aria-label","Copy "+it.kind+" "+it.title);
     d.querySelector("[data-copy]").onclick=()=>libCopy(it);
     d.querySelector("[data-edit]").setAttribute("aria-label","Edit "+it.title);
@@ -2077,7 +2423,7 @@ function renderLibrary(){
     d.querySelector("[data-dupe]").setAttribute("aria-label","Duplicate "+it.title);
     d.querySelector("[data-dupe]").onclick=()=>{
       const items2=libraryLoad();
-      items2.unshift(Object.assign({},it,{id:uid(),title:(it.title+" (copy)").slice(0,70),at:Date.now()}));
+      items2.unshift(Object.assign({},it,{id:uid(),title:(it.title+" (copy)").slice(0,70),at:Date.now(),useCount:0,lastUsed:null}));
       librarySave(items2);renderLibrary();renderStats();toast("Duplicated “"+it.title+"”.");
     };
     d.querySelector("[data-del]").setAttribute("aria-label","Delete "+it.title);
@@ -2211,14 +2557,44 @@ function focusGlobalSearch(){
 }
 $("topSearchBtn").onclick=focusGlobalSearch;
 $("globalClear").onclick=()=>{$("globalSearch").value="";renderGlobalSearch();$("globalSearch").focus()};
+const recentSearchKey="mas_recent_searches";
+function recentSearchesLoad(){
+  try{const v=JSON.parse(localStorage.getItem(recentSearchKey)||"[]");
+    return recentSearchesAdd(Array.isArray(v)?v:[],"",looksSecret)}catch(e){return[]}
+}
+function recentSearchRemember(q){
+  const next=recentSearchesAdd(recentSearchesLoad(),q,looksSecret);
+  try{localStorage.setItem(recentSearchKey,JSON.stringify(next))}catch(e){}
+  checklistFlag("search");
+}
 function renderGlobalSearch(){
-  const box=$("globalResults"),q=$("globalSearch").value.trim().toLowerCase();
+  const box=$("globalResults"),q=$("globalSearch").value.trim();
   box.innerHTML="";
   if(q.length<2){
     const p=document.createElement("p");p.className="note";
     p.textContent=profiles.length+" profiles · "+vLoad().length+" vault briefs · "+
-      libraryLoad().length+" library items on this device. Type 2+ characters to search all of them.";
-    box.appendChild(p);return;
+      libraryLoad().length+" library items on this device. Type 2+ characters to search all of them — "+
+      "multiple words all must match, best matches first. ↑ ↓ move, Enter opens the first result.";
+    box.appendChild(p);
+    const recent=recentSearchesLoad();
+    if(recent.length){
+      const row=document.createElement("div");row.className="recent-searches";
+      const lbl=document.createElement("span");lbl.className="note";lbl.textContent="Recent:";
+      row.appendChild(lbl);
+      recent.forEach(r=>{
+        const b=document.createElement("button");b.type="button";b.className="chip small";
+        b.textContent=r;b.setAttribute("aria-label","Search again for "+r);
+        b.onclick=()=>{$("globalSearch").value=r;renderGlobalSearch();$("globalSearch").focus()};
+        row.appendChild(b);
+      });
+      const clear=document.createElement("button");clear.type="button";clear.className="small";
+      clear.textContent="Clear history";
+      clear.setAttribute("aria-label","Clear recent search history on this device");
+      clear.onclick=()=>{localStorage.removeItem(recentSearchKey);renderGlobalSearch();
+        toast("Recent search history cleared.")};
+      row.appendChild(clear);box.appendChild(row);
+    }
+    return;
   }
   let total=0;
   const group=(title,rows)=>{
@@ -2232,25 +2608,31 @@ function renderGlobalSearch(){
       b.querySelector("b").textContent=r.title;
       b.querySelector("small").textContent=r.sub;
       b.setAttribute("aria-label",r.actionLabel);
-      b.onclick=r.action;frag.appendChild(b);
+      b.onclick=()=>{recentSearchRemember(q);r.action()};
+      frag.appendChild(b);
     });
     g.appendChild(frag);box.appendChild(g);
   };
-  group("Profiles",profiles
-    .filter(p=>(p.name+" "+p.svc+" "+(p.tags||[]).join(" ")+" "+(p.notes||"")).toLowerCase().includes(q))
-    .map(p=>({title:p.name,sub:p.svc+" · "+relTime(p.lastOpened)+" · "+healthOf(p).label,
+  const ranked=(items,fields,map)=>items
+    .map(it=>({it,score:searchScore(fields(it),q)}))
+    .filter(x=>x.score>=0).sort((a,b)=>b.score-a.score).map(x=>map(x.it));
+  group("Profiles",ranked(profiles,
+    p=>({title:p.name,tags:p.tags,body:p.svc+" "+(p.notes||"")}),
+    p=>({title:(p.favorite?"★ ":"")+p.name,sub:p.svc+" · "+relTime(p.lastOpened)+" · "+healthOf(p).label,
       actionLabel:"Open profile "+p.name+" on the official "+p.svc+" site",
       action:()=>openProfile(p)})));
-  group("Context Vault briefs",vLoad()
-    .filter(it=>(it.title+" "+(it.from||"")+" "+it.brief).toLowerCase().includes(q))
-    .map(it=>({title:it.title,sub:new Date(it.at).toLocaleString()+" · "+it.brief.replace(/\s+/g," ").slice(0,110)+"…",
+  group("Context Vault briefs",ranked(vLoad(),
+    it=>({title:it.title,tags:[it.from||""],body:it.brief}),
+    it=>({title:(it.pinned?"★ ":"")+it.title,
+      sub:new Date(it.at).toLocaleString()+" · "+searchSnippet(it.brief,q,55),
       actionLabel:"Load vault brief "+it.title,
       action:()=>{$("vBrief").value=it.brief;$("vFrom").value=it.from||"";vEditingId=it.id;vEditState();
         $("vault").scrollIntoView({behavior:scrollBehavior()});setTimeout(()=>$("vBrief").focus(),350);
         toast("Brief loaded in the Vault.")}})));
-  group("Prompts & snippets",libraryLoad()
-    .filter(it=>(it.title+" "+(it.tags||[]).join(" ")+" "+it.body).toLowerCase().includes(q))
-    .map(it=>({title:it.title,sub:it.kind+" · "+it.body.replace(/\s+/g," ").slice(0,110)+"…",
+  group("Prompts & snippets",ranked(libraryLoad(),
+    it=>({title:it.title,tags:it.tags,body:it.body}),
+    it=>({title:(it.favorite?"★ ":"")+it.title,
+      sub:it.kind+" · "+searchSnippet(it.body,q,55),
       actionLabel:"Copy "+it.kind+" "+it.title,
       action:()=>libCopy(it)})));
   announce(total?total+" search result(s) across profiles, vault and library."
@@ -2260,19 +2642,39 @@ function renderGlobalSearch(){
     d.innerHTML='<span class="empty-ico" aria-hidden="true">🔍</span><b>No matches</b><span class="empty-msg"></span>'+
       '<div class="row"><button type="button" id="globalEmptyClear">Clear global search</button></div>';
     d.querySelector(".empty-msg").textContent=
-      "Nothing in profiles, vault or library matches \u201C"+$("globalSearch").value.trim()+
-      "\u201D. Try fewer letters, or check the spelling.";
+      "Nothing in profiles, vault or library matches \u201C"+q+
+      "\u201D. Every word must match — try fewer words, or check the spelling.";
     box.appendChild(d);
     $("globalEmptyClear").onclick=()=>{$("globalSearch").value="";renderGlobalSearch();$("globalSearch").focus()};
   }
 }
 $("globalSearch").addEventListener("input",debounce(renderGlobalSearch));
 $("globalSearch").addEventListener("keydown",e=>{
-  if(e.key==="Enter"){const first=$("globalResults").querySelector(".result");if(first)first.click()}
-  if(e.key==="Escape"){$("globalSearch").value="";renderGlobalSearch()}
+  const results=[...$("globalResults").querySelectorAll(".result")];
+  if(e.key==="Enter"&&results.length){e.preventDefault();results[0].click()}
+  else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&results.length){
+    e.preventDefault();
+    (e.key==="ArrowDown"?results[0]:results[results.length-1]).focus();
+  }
+  else if(e.key==="Escape"){$("globalSearch").value="";renderGlobalSearch()}
+});
+$("globalResults").addEventListener("keydown",e=>{
+  if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+  const results=[...$("globalResults").querySelectorAll(".result")];
+  const i=results.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();
+  const next=e.key==="ArrowDown"?Math.min(results.length-1,i+1):Math.max(0,i-1);
+  if(e.key==="ArrowUp"&&i===0)$("globalSearch").focus();
+  else results[next].focus();
 });
 
 /* ---------- statistics reset + swipe/edge gestures ---------- */
+$("statCsv").onclick=()=>{
+  const st=statsLoad();
+  if(!Object.keys(st.perDay||{}).length){toast("No daily counts yet — open a profile first.");return}
+  downloadText("multi-ai-switcher-stats.csv",statsCsv(st.perDay),"text/csv;charset=utf-8");
+  toast("Stats CSV downloaded (dates and counts only).");
+};
 $("statReset").onclick=()=>{
   if(!confirmIfNeeded("Reset local statistics counts to zero? Profiles, vault and library are not touched."))return;
   localStorage.removeItem("mas_stats");renderStats();toast("Statistics reset.");
@@ -2482,10 +2884,14 @@ $("backupExport").onclick=()=>{
        library:libraryLoad().map(x=>({id:x.id,kind:x.kind==="snippet"?"snippet":"prompt",
          title:String(x.title).slice(0,70),
          tags:Array.isArray(x.tags)?x.tags.map(t=>String(t).toLowerCase().slice(0,20)).slice(0,5):[],
-         body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now()})),
+         body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now(),
+         favorite:x.favorite===true,
+         useCount:Math.max(0,Math.floor(Number(x.useCount)||0)),
+         lastUsed:typeof x.lastUsed==="number"?x.lastUsed:null})),
        stats:statsLoad(),settings:cleanSettings,macros:macrosLoad()});
     setStatus("backupStatus","Backup exported: "+profiles.length+" profile(s), "+
       vLoad().length+" brief(s), "+libraryLoad().length+" library item(s). PIN not included.","ok");
+    checklistFlag("backup");
     toast("Backup exported (PIN not included)");
   }catch(_){importFail("backupStatus","Backup export failed in this browser — nothing was changed. Try again, or export the vault and prompt pack separately.")}
 };
@@ -2541,7 +2947,10 @@ $("backupImport").onchange=async e=>{
         return {id,kind:x.kind==="snippet"?"snippet":"prompt",
         title:String(x.title).slice(0,70),
         tags:Array.isArray(x.tags)?x.tags.map(t=>String(t).toLowerCase().slice(0,20)).slice(0,5):[],
-        body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now()}}):null;
+        body:String(x.body).slice(0,8000),at:typeof x.at==="number"?x.at:Date.now(),
+        favorite:x.favorite===true,
+        useCount:Math.max(0,Math.min(1000000,Math.floor(Number(x.useCount)||0))),
+        lastUsed:typeof x.lastUsed==="number"&&Number.isFinite(x.lastUsed)?x.lastUsed:null}}):null;
     let newStats=null;
     if(data.stats&&typeof data.stats==="object"){
       const clean={opens:0,switches:0,briefsMade:0,briefsSaved:0,copies:0,perService:{},perDay:{}};
@@ -2734,6 +3143,79 @@ async function tryUnlock(){
 $("pinUnlock").onclick=tryUnlock;
 $("pinEntry").addEventListener("keydown",e=>{if(e.key==="Enter")tryUnlock()});
 
+
+/* ---------- getting-started checklist (resumable onboarding) ----------
+   Steps auto-detect from local data where possible; the rest are simple
+   local flags. Dismissing hides it; Settings → welcome guide brings it back.
+   No step ever asks for a password: opening a profile goes to the official
+   site, which shows its own login. */
+function checklistFlags(){
+  let stored={};
+  try{stored=JSON.parse(localStorage.getItem("mas_checklist_flags")||"{}")}catch(e){}
+  return {
+    profile:stored.profile===true,
+    open:profiles.some(p=>p.lastOpened)||statsLoad().opens>0,
+    vault:vLoad().length>0,
+    prompt:stored.prompt===true||libraryLoad().some(x=>(x.useCount||0)>0),
+    search:stored.search===true,
+    backup:stored.backup===true};
+}
+function checklistFlag(key){
+  if(!CHECKLIST_STEPS.includes(key))return;
+  let stored={};
+  try{stored=JSON.parse(localStorage.getItem("mas_checklist_flags")||"{}")}catch(e){}
+  if(stored[key]!==true){stored[key]=true;
+    try{localStorage.setItem("mas_checklist_flags",JSON.stringify(stored))}catch(e){}}
+  renderChecklist();
+}
+const CHECKLIST_UI={
+  profile:{label:"Add or rename a profile for an account you own",go:"Profiles",target:null},
+  open:{label:"Open a profile — log in on the official site only",go:"Profiles",target:null},
+  vault:{label:"Save a Context Vault brief to carry context between accounts",go:"Vault",target:"vault"},
+  prompt:{label:"Save or copy a reusable prompt from the library",go:"Library",target:"library"},
+  search:{label:"Try global search (Ctrl+K) across everything",go:"Search",target:"globalSearchSection"},
+  backup:{label:"Export a backup JSON (never contains passwords or PIN)",go:"Settings",target:"settings"}};
+function renderChecklist(){
+  const box=$("checklist");if(!box)return;
+  const flags=checklistFlags(),prog=onboardingProgress(flags);
+  if(localStorage.getItem("mas_checklist_dismissed")==="1"||prog.complete){
+    box.hidden=true;return;
+  }
+  box.hidden=false;
+  $("checklistNote").textContent=prog.done+" of "+prog.total+" done — pick up where you left off, on this device only.";
+  const bar=$("checklistBar");
+  bar.setAttribute("aria-valuenow",String(prog.pct));
+  bar.querySelector("span").style.width=prog.pct+"%";
+  const wrap=$("checklistSteps");wrap.innerHTML="";
+  const frag=document.createDocumentFragment();
+  CHECKLIST_STEPS.forEach(key=>{
+    const ui=CHECKLIST_UI[key],done=flags[key]===true;
+    const row=document.createElement("div");
+    row.className="check-step"+(done?" done":"");
+    row.innerHTML='<span class="box" aria-hidden="true"></span><span></span>';
+    row.querySelector(".box").textContent=done?"✓":"";
+    row.querySelector("span:last-child").textContent=ui.label+(done?" — done":"");
+    if(!done){
+      const b=document.createElement("button");b.type="button";b.className="small";
+      b.textContent=ui.go+" →";
+      b.setAttribute("aria-label",ui.label);
+      b.onclick=()=>{
+        if(key==="profile")openProfileDialog(null);
+        else if(key==="search")focusGlobalSearch();
+        else if(ui.target){$(ui.target).scrollIntoView({behavior:scrollBehavior()})}
+        else $("main").scrollIntoView({behavior:scrollBehavior()});
+      };
+      row.appendChild(b);
+    }
+    frag.appendChild(row);
+  });
+  wrap.appendChild(frag);
+}
+$("checklistDismiss").onclick=()=>{
+  localStorage.setItem("mas_checklist_dismissed","1");renderChecklist();
+  toast("Checklist hidden — bring it back from Settings → Show welcome guide again.");
+};
+
 /* ---------- help + onboarding ---------- */
 function openHelp(){openDialog($("helpDialog"),$("helpClose"))}
 $("helpClose").onclick=()=>$("helpDialog").close();
@@ -2744,7 +3226,7 @@ const TOUR=[
   {ico:"🛡️",title:"Login only on the official site",body:"This app has <b>no password box</b> and stores no passwords, ever. Opening a profile takes you to muse.ai, chatgpt.com, claude.ai or gemini.google.com, where you log in officially."},
   {ico:"⚡",title:"Switch in one tap",body:"Use the ☰ drawer, the <b>★ Pinned favorites</b> row, Quick switch, keys <kbd>1</kbd>–<kbd>9</kbd>, or double-tap a card. Star a profile to pin it, add a local note in Edit (never a password), press <kbd>f</kbd> to pin the active profile and <kbd>?</kbd> for all shortcuts."},
   {ico:"🗄️",title:"Context Vault",body:"Switching accounts loses the chat — paste it (or import a chat export file), pick a template, and copy the clean transfer brief into the other profile. Export it as Markdown or print/PDF anytime."},
-  {ico:"⌕",title:"Search, library & health",body:"Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to search profiles, briefs, prompts and snippets at once. Save reusable prompts in the library, swipe from the left edge for the drawer, and watch each card's <b>session-age health</b> — local last-opened times only, never credentials."}
+  {ico:"⌕",title:"Search, library & health",body:"Press <kbd>Ctrl</kbd>+<kbd>K</kbd> to search profiles, briefs, prompts and snippets at once. Save reusable prompts in the library (★ favorites and most-copied stay on top), pin important vault briefs, swipe from the left edge for the drawer, and watch each card's <b>session-age health</b> — local last-opened times only, never credentials."}
 ];
 let tourStep=0;
 function renderTour(){
@@ -2770,7 +3252,7 @@ $("onboardingDone").onclick=()=>{
 };
 $("tourBack").onclick=()=>{if(tourStep>0){tourStep--;renderTour()}};
 $("tourSkip").onclick=endTour;
-$("showOnboarding").onclick=openTour;
+$("showOnboarding").onclick=()=>{localStorage.removeItem("mas_checklist_dismissed");renderChecklist();openTour()};
 
 /* ---------- keyboard shortcuts ---------- */
 document.addEventListener("keydown",e=>{

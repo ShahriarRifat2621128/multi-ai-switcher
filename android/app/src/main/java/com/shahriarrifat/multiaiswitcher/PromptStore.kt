@@ -22,7 +22,11 @@ object PromptStore {
         val tags: String = "",
         val pinned: Boolean = false,
         val updatedAt: Long = 0L,
-        val useCount: Int = 0
+        val useCount: Int = 0,
+        /** Wave3: star favorite — stays on top in every library sort. */
+        val favorite: Boolean = false,
+        /** Wave3: last copy/use time (0 = never), for recently-used sort. */
+        val lastUsed: Long = 0L
     ) {
         fun tagList(): List<String> = ProfileStore.parseTags(tags)
         fun preview(maxChars: Int = 120): String {
@@ -38,7 +42,7 @@ object PromptStore {
 
     private const val KEY = "prompts"
 
-    /** Pinned first, then most recently updated. */
+    /** Favorites first, then pinned, then most recently updated. */
     fun load(context: Context): List<Prompt> {
         val raw = ProfileStore.prefs(context).getString(KEY, null)
             ?: return emptyList()
@@ -56,11 +60,14 @@ object PromptStore {
                 tags = ProfileStore.normalizeTags(o.optString("tags", "")),
                 pinned = o.optBoolean("pinned", false),
                 updatedAt = o.optLong("updatedAt", 0L),
-                useCount = o.optInt("useCount", 0).coerceAtLeast(0)
+                useCount = o.optInt("useCount", 0).coerceIn(0, 1_000_000),
+                favorite = o.optBoolean("favorite", false),
+                lastUsed = o.optLong("lastUsed", 0L).coerceAtLeast(0L)
             )
         }.filter { it.title.isNotBlank() || it.body.isNotBlank() }
             .sortedWith(
-                compareByDescending<Prompt> { it.pinned }
+                compareByDescending<Prompt> { it.favorite }
+                    .thenByDescending { it.pinned }
                     .thenByDescending { it.updatedAt }
             )
     }
@@ -77,6 +84,8 @@ object PromptStore {
                     .put("pinned", p.pinned)
                     .put("updatedAt", p.updatedAt)
                     .put("useCount", p.useCount)
+                    .put("favorite", p.favorite)
+                    .put("lastUsed", p.lastUsed)
             )
         }
         ProfileStore.prefs(context).edit().putString(KEY, arr.toString()).commit()
@@ -90,7 +99,8 @@ object PromptStore {
         title: String,
         body: String,
         tags: String,
-        pinned: Boolean
+        pinned: Boolean,
+        favorite: Boolean = false
     ): Prompt? {
         val list = load(context).toMutableList()
         val now = System.currentTimeMillis()
@@ -102,7 +112,11 @@ object PromptStore {
             tags = ProfileStore.normalizeTags(tags),
             pinned = pinned,
             updatedAt = now,
-            useCount = existing?.useCount ?: 0
+            // Editing keeps count/last-used (web parity); favorite is
+            // passed in from the edit form's checkbox.
+            useCount = existing?.useCount ?: 0,
+            favorite = favorite,
+            lastUsed = existing?.lastUsed ?: 0L
         )
         if (existing == null) {
             if (list.size >= MAX_PROMPTS) return null
@@ -126,24 +140,115 @@ object PromptStore {
         )
     }
 
-    /** Count a copy/use for local stats. */
-    fun recordUse(context: Context, id: String) {
+    fun setFavorite(context: Context, id: String, favorite: Boolean) {
         saveAll(
             context,
             load(context).map {
-                if (it.id == id) it.copy(useCount = it.useCount + 1) else it
+                if (it.id == id) it.copy(favorite = favorite) else it
             }
         )
     }
 
-    fun search(list: List<Prompt>, query: String): List<Prompt> {
-        val q = query.trim().lowercase().removePrefix("#")
-        if (q.isEmpty()) return list
-        return list.filter {
-            it.title.lowercase().contains(q) ||
-                it.body.lowercase().contains(q) ||
-                it.tagList().any { tag -> tag.lowercase().contains(q) }
+    /** Count a copy/use for local stats + recently-used sort. */
+    fun recordUse(context: Context, id: String) {
+        val now = System.currentTimeMillis()
+        saveAll(
+            context,
+            load(context).map {
+                if (it.id == id) {
+                    it.copy(
+                        useCount = (it.useCount + 1).coerceAtMost(1_000_000),
+                        lastUsed = now
+                    )
+                } else {
+                    it
+                }
+            }
+        )
+    }
+
+    /** Duplicate as a fresh prompt (counts/favorite reset, web parity). */
+    fun duplicate(context: Context, id: String): Boolean {
+        val list = load(context)
+        val source = list.firstOrNull { it.id == id } ?: return false
+        if (list.size >= MAX_PROMPTS) return false
+        saveAll(
+            context,
+            listOf(
+                source.copy(
+                    id = UUID.randomUUID().toString(),
+                    title = (source.title + " (copy)").take(MAX_TITLE),
+                    pinned = false,
+                    favorite = false,
+                    useCount = 0,
+                    lastUsed = 0L,
+                    updatedAt = System.currentTimeMillis()
+                )
+            ) + list
+        )
+        return true
+    }
+
+    val sortModes = listOf("used", "copied", "newest", "title")
+
+    fun sortMode(context: Context): String =
+        ProfileStore.prefs(context).getString("libSort", "used")
+            ?.takeIf { it in sortModes } ?: "used"
+
+    fun setSortMode(context: Context, mode: String) {
+        ProfileStore.prefs(context).edit()
+            .putString("libSort", mode.takeIf { it in sortModes } ?: "used")
+            .commit()
+    }
+
+    /** Favorites (then pinned) first, then the chosen sort mode. */
+    fun sorted(list: List<Prompt>, mode: String): List<Prompt> =
+        Wave3.librarySort(
+            list, mode,
+            favorite = { it.favorite },
+            pinned = { it.pinned },
+            lastUsed = { it.lastUsed },
+            useCount = { it.useCount },
+            at = { it.updatedAt },
+            title = { it.title }
+        )
+
+    // ---- remembered {{variable}} values (local only, never exported) ----
+    private const val VAR_MEMORY_KEY = "promptVarMemory"
+
+    fun varMemory(context: Context): Map<String, String> {
+        val raw = ProfileStore.prefs(context)
+            .getString(VAR_MEMORY_KEY, null) ?: return emptyMap()
+        val obj = try {
+            JSONObject(raw)
+        } catch (e: Exception) {
+            return emptyMap()
         }
+        val map = mutableMapOf<String, String>()
+        obj.keys().forEach { key -> map[key] = obj.optString(key, "") }
+        return Wave3.sanitizeVarMemory(map)
+    }
+
+    fun saveVarMemory(context: Context, memory: Map<String, String>) {
+        val clean = Wave3.sanitizeVarMemory(memory)
+        val obj = JSONObject()
+        clean.forEach { (key, value) -> obj.put(key, value) }
+        ProfileStore.prefs(context).edit()
+            .putString(VAR_MEMORY_KEY, obj.toString()).commit()
+    }
+
+    /**
+     * Ranked multi-word search (Wave3): every word must match, title
+     * hits outrank tags, which outrank body; accent-insensitive and
+     * Bangla-safe. Empty query keeps the incoming (display) order.
+     */
+    fun search(list: List<Prompt>, query: String): List<Prompt> {
+        if (query.isBlank()) return list
+        return list.map {
+            it to Wave3.searchScore(it.title, it.tagList(), it.body, query)
+        }.filter { it.second >= 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
     }
 
     fun toJsonArray(list: List<Prompt>): JSONArray {
@@ -158,6 +263,8 @@ object PromptStore {
                     .put("pinned", p.pinned)
                     .put("updatedAt", p.updatedAt)
                     .put("useCount", p.useCount)
+                    .put("favorite", p.favorite)
+                    .put("lastUsed", p.lastUsed)
             )
         }
         return arr
@@ -167,20 +274,8 @@ object PromptStore {
 
     data class PackResult(val added: Int, val duplicates: Int, val skipped: Int)
 
-    private val secretRe = Regex(
-        "-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|" +
-            "\\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|" +
-            "github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|" +
-            "xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|" +
-            "eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{5,})\\b|" +
-            "\\b(?:Bearer|Basic)\\s+[A-Za-z0-9._~+/=-]{12,}|" +
-            "\\b[a-z][a-z0-9+.-]*://[^\\s/:@]+:[^\\s/@]+@|" +
-            "\\b[\\w-]*?(?:password|passwd|pwd|api[_ -]?key|access[_ -]?token|" +
-            "auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|" +
-            "client[_ -]?secret|private[_ -]?key|secret|token|cookie|" +
-            "session[_ -]?(?:id|token|cookie))(?:[_-][\\w-]+)*\\s*[:=]\\s*\\S+",
-        RegexOption.IGNORE_CASE
-    )
+    // Single definition in Wave3 (web SECRET_LIKE parity).
+    private val secretRe = Wave3.secretRegex
 
     private fun packSlug(title: String, index: Int): String {
         val slug = title.lowercase()
@@ -290,7 +385,9 @@ object PromptStore {
                     tags = ProfileStore.normalizeTags(tagsRaw),
                     pinned = false,
                     updatedAt = System.currentTimeMillis(),
-                    useCount = 0
+                    useCount = 0,
+                    favorite = false,
+                    lastUsed = 0L
                 )
             )
         }
@@ -327,7 +424,10 @@ object PromptStore {
                     pinned = o.optBoolean("pinned", false),
                     updatedAt = o.optLong("updatedAt", 0L)
                         .coerceIn(0L, System.currentTimeMillis()),
-                    useCount = o.optInt("useCount", 0).coerceIn(0, 1_000_000)
+                    useCount = o.optInt("useCount", 0).coerceIn(0, 1_000_000),
+                    favorite = o.optBoolean("favorite", false),
+                    lastUsed = o.optLong("lastUsed", 0L)
+                        .coerceIn(0L, System.currentTimeMillis())
                 )
             )
         }

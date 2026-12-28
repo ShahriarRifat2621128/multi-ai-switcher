@@ -1,6 +1,6 @@
 name: Release
 
-# Tag a version (e.g. v1.3.0) to build every platform and publish a GitHub
+# Tag a version (e.g. v1.4.0) to build every platform and publish a GitHub
 # Release with all downloads. Running it manually (workflow_dispatch) builds
 # the same files as workflow artifacts; fill in release_tag to also publish
 # them as a release under that tag.
@@ -10,7 +10,7 @@ name: Release
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional: publish a GitHub Release under this tag (e.g. v1.3.0). Leave empty to only build artifacts.'
+        description: 'Optional: publish a GitHub Release under this tag (e.g. v1.4.0). Leave empty to only build artifacts.'
         required: false
         type: string
 
@@ -18,7 +18,27 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    name: Verify tag matches app version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must equal electron/package.json version
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          TAG="${RELEASE_TAG:-$GITHUB_REF_NAME}"
+          case "$GITHUB_REF" in refs/tags/*) ;; *) [ -n "$RELEASE_TAG" ] || TAG="" ;; esac
+          VERSION="$(node -p "require('./electron/package.json').version")"
+          grep -q "versionName '$VERSION'" android/app/build.gradle || { echo "Android versionName != $VERSION"; exit 1; }
+          grep -q "APP_VERSION=\"$VERSION\"" index.html || { echo "Web APP_VERSION != $VERSION"; exit 1; }
+          if [ -n "$TAG" ] && [ "$TAG" != "v$VERSION" ]; then
+            echo "Release tag $TAG does not match app version v$VERSION"; exit 1
+          fi
+          echo "Version $VERSION verified (tag: ${TAG:-artifact-only build})"
+
   android:
+    needs: verify
     name: Android APK
     runs-on: ubuntu-latest
     steps:
@@ -48,6 +68,7 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: verify
     name: Windows (Electron)
     runs-on: windows-latest
     defaults:
@@ -70,6 +91,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    needs: verify
     name: macOS (Electron)
     runs-on: macos-latest
     defaults:
@@ -96,6 +118,7 @@ jobs:
           if-no-files-found: error
 
   linux:
+    needs: verify
     name: Linux (Electron)
     runs-on: ubuntu-latest
     defaults:
@@ -118,6 +141,7 @@ jobs:
           if-no-files-found: error
 
   web:
+    needs: verify
     name: Web zip
     runs-on: ubuntu-latest
     steps:

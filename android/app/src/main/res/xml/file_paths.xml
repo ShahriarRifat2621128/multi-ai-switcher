@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the capture temp folder is shareable, and only through the
+     FileProvider grant on the camera intent that creates the photo.
+     Nothing else in app storage is exposed. -->
+<paths>
+    <cache-path name="capture" path="capture/" />
+</paths>

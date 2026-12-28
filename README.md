@@ -13,11 +13,11 @@
   No account-password fields &nbsp;·&nbsp; No password storage &nbsp;·&nbsp; Official login pages only &nbsp;·&nbsp; Isolated profile sessions
 </p>
 
-<p align="center"><b>Current version: 1.3.0</b> — web, Android and desktop
-(Windows/macOS/Linux) all ship as 1.3.0 from the same release tag
-(<code>v1.3.0</code>). Builds are <b>unsigned</b>, Google sign-in may be
+<p align="center"><b>Current version: 1.4.0</b> — web, Android and desktop
+(Windows/macOS/Linux) all ship as 1.4.0 from the same release tag
+(<code>v1.4.0</code>). Builds are <b>unsigned</b>, Google sign-in may be
 blocked inside embedded browsers, and CI/device verification of the
-1.3.0 features is still pending — see
+1.4.0 features is still pending — see
 <a href="RELEASE_NOTES.md">RELEASE_NOTES.md</a> and
 <a href="#honest-limits">Honest limits</a> before downloading.</p>
 
@@ -26,7 +26,7 @@ blocked inside embedded browsers, and CI/device verification of the
 ## Downloads
 
 Get everything from the [Releases page](../../releases) — no login needed to download.
-The web version is the same tagged 1.3.0 `index.html`, not a separate
+The web version is the same tagged 1.4.0 `index.html`, not a separate
 version: open it in any browser, or use GitHub Pages once Pages is
 enabled for the repo and deployed (see
 [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) §5 — Pages
@@ -36,12 +36,12 @@ follows the `main` branch, not the release tag).
 | --- | --- | --- |
 | 🌐 Web | GitHub Pages / `MultiAISwitcher-web.zip` | Runs in your browser; opening a profile opens the official site in a new tab |
 | 🤖 Android | `MultiAISwitcher-android.apk` | Debug-signed APK; allow "install unknown apps" for your browser/file manager |
-| 🪟 Windows | `MultiAISwitcher-1.3.0-win-x64.exe` | Installer (NSIS); SmartScreen may warn because the build is unsigned — *More info → Run anyway* |
-| 🪟 Windows (portable) | `MultiAISwitcher-1.3.0-win-x64.zip` | Unzip and run, no install |
-| 🍎 macOS (Apple Silicon) | `MultiAISwitcher-1.3.0-mac-arm64.dmg` / `.zip` | Unsigned: first launch via right-click → *Open* |
-| 🍎 macOS (Intel) | `MultiAISwitcher-1.3.0-mac-x64.dmg` / `.zip` | Unsigned: first launch via right-click → *Open* |
-| 🐧 Linux | `MultiAISwitcher-1.3.0-linux-x64.AppImage` | `chmod +x` then run |
-| 🐧 Linux | `MultiAISwitcher-1.3.0-linux-x64.tar.gz` | Unpack and run |
+| 🪟 Windows | `MultiAISwitcher-1.4.0-win-x64.exe` | Installer (NSIS); SmartScreen may warn because the build is unsigned — *More info → Run anyway* |
+| 🪟 Windows (portable) | `MultiAISwitcher-1.4.0-win-x64.zip` | Unzip and run, no install |
+| 🍎 macOS (Apple Silicon) | `MultiAISwitcher-1.4.0-mac-arm64.dmg` / `.zip` | Unsigned: first launch via right-click → *Open* |
+| 🍎 macOS (Intel) | `MultiAISwitcher-1.4.0-mac-x64.dmg` / `.zip` | Unsigned: first launch via right-click → *Open* |
+| 🐧 Linux | `MultiAISwitcher-1.4.0-linux-x64.AppImage` | `chmod +x` then run |
+| 🐧 Linux | `MultiAISwitcher-1.4.0-linux-x64.tar.gz` | Unpack and run |
 
 ## Features
 
@@ -67,6 +67,27 @@ follows the `main` branch, not the release tag).
 - **Keyboard macros** (web and desktop) — custom shortcuts; built-in,
   browser-critical and duplicate keys are rejected, and macros pause while
   you type.
+- **New in 1.4.0 (web, Android and desktop)** — ranked multi-word global
+  search (every word must match; title > tags > body; accent-insensitive,
+  Bangla-safe; ↑/↓ + Enter; recent searches kept locally, secret-looking
+  queries never remembered), pinned + sortable vault briefs (pin, duplicate,
+  word count), prompt favorites with most-copied/recently-used sorting and
+  remembered `{{variable}}` values (secret-looking values never stored),
+  stats insights (last 7 days vs the 7 before, best day, average per active
+  day, switch rate) with a counts-only CSV export, and a resumable
+  getting-started checklist that auto-detects progress and can be hidden /
+  brought back (Settings on web/Android; replaying the welcome tour on
+  desktop). Recent searches, remembered variable values and checklist
+  progress stay on the device and are never included in a backup export.
+  Covered by `tests/wave3-features.test.js` (web logic),
+  `tests/android-wave4.test.js` (Android wiring, static) and
+  `tests/electron-wave6.test.js` (desktop logic + wiring, static);
+  not yet browser/device/desktop-GUI-verified.
+- **Android file upload + voice/camera** — inside a profile, site upload
+  buttons open the system file picker (camera capture when the site asks
+  for it) and only the file you pick is handed to the page; microphone/
+  camera are granted only to the profile's official site after the
+  Android permission prompt, and denied for everything else.
 - **Global search** across profiles, vault briefs and the prompt library,
   plus backup export/import of profile metadata + vault + library/settings
   (never passwords, cookies, sessions or the PIN; backup files are
@@ -74,7 +95,7 @@ follows the `main` branch, not the release tag).
 - **Bangla UI toggle** (desktop and Android) — বাংলা translates the main
   interface labels only; your profile names, notes, briefs and prompts stay
   as you wrote them. English is the default, and the web UI is English-only
-  in 1.3.0 (your own Bangla text still works everywhere, including vault
+  in 1.4.0 (your own Bangla text still works everywhere, including vault
   briefs).
 - **Android home-screen widget + app shortcuts** — tap a profile from the
   home screen; the PIN lock is still checked first.
@@ -84,7 +105,7 @@ follows the `main` branch, not the release tag).
   and a read-only check for a newer GitHub release (nothing is downloaded
   or installed silently).
 
-All of the above is **in code for 1.3.0 but not yet verified** in a CI
+All of the above is **in code for 1.4.0 but not yet verified** in a CI
 release build or on physical devices — see
 [RELEASE_NOTES.md](RELEASE_NOTES.md) for the per-platform status of each
 item. Automated tests cover the vault brief/redaction, version diff,
@@ -161,12 +182,15 @@ because it contains whatever context you pasted.
 - **[FAQ & troubleshooting](docs/FAQ.md)** — Google sign-in blocked in
   embedded browsers, expired sessions, unsigned-build warnings
   (SmartScreen / Gatekeeper / Android), vault quirks.
-- **[Release notes — 1.3.0](RELEASE_NOTES.md)** — current version's features
+- **[Release notes — 1.4.0](RELEASE_NOTES.md)** — current version's features
   with per-platform status, security model and honest limits.
-- **[Release checklist — v1.3.0](docs/RELEASE_CHECKLIST.md)** — maintainer
+- **[Release checklist — v1.4.0](docs/RELEASE_CHECKLIST.md)** — maintainer
   gate for tagging/publishing: CI builds for APK/Windows/macOS/Linux/web,
   GitHub Pages, the exact 10 release assets, phone/desktop smoke tests,
   unsigned-build warnings and the Google WebView login limit.
+- **[QA & security audit — 1.4.0](docs/QA_SECURITY_AUDIT.md)** — what was
+  checked, the release tag guard added in 1.4.0, and residual risks
+  (unsigned builds, no lockfile yet, aging Electron/Android SDK).
 - **[Accessibility checklist](docs/ACCESSIBILITY.md)** — WCAG 2.2 AA audit
   checklist (not yet audited) and how to run it.
 - **[Performance budgets](docs/PERFORMANCE.md)** — web/desktop/Android
@@ -190,7 +214,7 @@ because it contains whatever context you pasted.
 - Android supports a maximum of **8 profiles** in this version (8 process slots).
 - The web version cannot isolate sessions (browsers don't allow it) — profiles
   there open the official site in a new tab and share your browser's login.
-- The 1.3.0 features are **in code but not yet verified** in a CI release
+- The 1.4.0 features are **in code but not yet verified** in a CI release
   build or on physical devices (CI/device verification is pending);
   automated tests cover the vault brief/redaction, version diff,
   prompt-pack schema, backup validation and version consistency only.
@@ -222,7 +246,7 @@ gradle wrapper --gradle-version 8.7   # no wrapper is committed
 APK lands in `android/app/build/outputs/apk/debug/`. Needs JDK 17.
 
 ### Releases (GitHub Actions)
-Pushing a tag like `v1.3.0` runs `.github/workflows/release.yml`: it builds the
+Pushing a tag like `v1.4.0` runs `.github/workflows/release.yml`: it builds the
 Android APK, Windows, macOS (x64 + arm64), Linux and web zip in parallel and
 publishes them all to one GitHub Release. The web version deploys to GitHub
 Pages via `.github/workflows/pages.yml` (one-time repo setup: *Settings → Pages →
@@ -249,17 +273,20 @@ docs/PROMPT_LIBRARY.md      Original starter prompts for every profile
 docs/FAQ.md                 Troubleshooting: Google block, sessions, unsigned builds
 docs/ACCESSIBILITY.md       WCAG 2.2 AA audit checklist (not yet audited)
 docs/PERFORMANCE.md         Performance budgets + how to measure (unmeasured)
-docs/RELEASE_CHECKLIST.md   v1.3.0 tag/CI/Pages/asset + smoke-test gate
+docs/RELEASE_CHECKLIST.md   v1.4.0 tag/CI/Pages/asset + smoke-test gate
 docs/screenshots/README.md  Screenshot shot list + demo-data rules
-RELEASE_NOTES.md            1.3.0 release notes + status per feature
+RELEASE_NOTES.md            1.4.0 release notes + status per feature
 tests/vault-brief.test.js   Brief-extraction reference implementation + tests
 tests/vault-brief-parity.test.js  Shipped web/Electron brief copies = reference
 tests/redaction.test.js     Secret-redaction coverage on the shipped web copy
 tests/vault-version-diff.test.js  Brief version-history diff reference + tests
 tests/prompt-pack-schema.test.js  Prompt-pack schema validation reference + tests
 tests/backup-validation.test.js   Backup export/import validation (all platforms)
-tests/version-consistency.test.js Unified 1.3.0 check (web/Android/desktop/docs)
-                            Run all: node --test "tests/*.test.js" (135 tests)
+tests/wave3-features.test.js   Web search/vault/library/stats/checklist logic
+tests/android-wave4.test.js    Android parity + file/mic wiring (static)
+tests/electron-wave6.test.js   Desktop parity logic + wiring (static)
+tests/version-consistency.test.js Unified 1.4.0 check (web/Android/desktop/docs)
+                            Run all: node --test "tests/*.test.js" (186 tests)
                             Desktop helpers: cd electron && npm test
 assets/icons/               Logo PNGs (16–1024) generated from the source artwork
 .github/workflows/

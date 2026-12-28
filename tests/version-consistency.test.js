@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Unified version check: every platform ships as 1.3.0.
+ * Unified version check: every platform ships as 1.4.0.
  *
  * Sources of truth checked here:
  *  - Desktop: electron/package.json "version" (electron-builder stamps
@@ -12,7 +12,7 @@
  *    the tagged index.html itself, deployed to GitHub Pages / zipped
  *    by the release workflow). Every embedded copy must agree.
  *  - Docs: README.md, RELEASE_NOTES.md and the docs/ guides (incl.
- *    docs/RELEASE_CHECKLIST.md) must name 1.3.0 as the
+ *    docs/RELEASE_CHECKLIST.md) must name 1.4.0 as the
  *    current version and keep the honest limits (unsigned builds,
  *    Google sign-in may be blocked in embedded browsers, CI/device
  *    verification pending) next to it — a version bump must not
@@ -27,7 +27,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readRepo } = require('./vault-extract.js');
 
-const EXPECTED = '1.3.0';
+const EXPECTED = '1.4.0';
 
 test('version: desktop (electron/package.json) is ' + EXPECTED, () => {
   const pkg = JSON.parse(readRepo('electron/package.json'));

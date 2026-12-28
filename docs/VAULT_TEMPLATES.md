@@ -1,6 +1,6 @@
 # Context Vault — templates & smarter transfer-brief spec
 
-Status: **merged and shipping in 1.3.0.** The §7 integration is done: the
+Status: **merged and shipping in 1.4.0.** The §7 integration is done: the
 reference block lives in `index.html` and `electron/renderer/app.js` (web
 passes the active template label), and Android `MainActivity.kt` ports the
 same rules. This file remains the spec of record for the brief format and

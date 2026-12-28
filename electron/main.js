@@ -57,16 +57,31 @@ const FONT_SCALES = [90, 100, 110, 125];
 const SESSION_REMINDER_DAYS = [0, 30, 60, 90, 180];
 const LANGUAGES = ['en', 'bn']; // English default; Bangla is an opt-in UI toggle
 const DAY_MS = 24 * 60 * 60 * 1000;
+const VAULT_SORTS = ['newest', 'oldest', 'title', 'largest'];
+const LIBRARY_SORTS = ['used', 'copied', 'newest', 'title'];
+/** Secret-shaped text (same shape as web SECRET_LIKE / Android Wave3):
+ *  never remembered as a recent search or prompt-variable value, and
+ *  never exported in a shareable prompt pack. A safety net, not a proof. */
+const SECRET_LIKE_RE =
+  /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b|\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}|\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@|\b[\w-]*?(?:password|passwd|pwd|api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|client[_ -]?secret|private[_ -]?key|secret|token|cookie|session[_ -]?(?:id|token|cookie))(?:[_-][\w-]+)*\s*[:=]\s*\S+/i;
+const PROMPT_PACK_SECRET_RE = SECRET_LIKE_RE;
+function looksSecret(text) { return SECRET_LIKE_RE.test(String(text || '')); }
 
-/** Official services. `hosts` entries match the host itself and subdomains. */
+/**
+ * Official services. `hosts` entries match the host itself and subdomains.
+ * Parent domains (meta.com, facebook.com, openai.com, …) are listed on
+ * purpose: login redirects land on m.facebook.com / auth.openai.com /
+ * login.live.com (personal Microsoft accounts), which a www-only entry
+ * would not match. Keep in sync with Android ProfileStore.officialHosts.
+ */
 const SERVICES = {
   Muse: {
     url: 'https://muse.ai',
-    hosts: ['muse.ai', 'accounts.meta.com', 'www.facebook.com', 'www.instagram.com', 'accounts.google.com'],
+    hosts: ['muse.ai', 'meta.com', 'facebook.com', 'instagram.com', 'accounts.google.com'],
   },
   ChatGPT: {
     url: 'https://chatgpt.com',
-    hosts: ['chatgpt.com', 'auth.openai.com', 'auth0.openai.com', 'accounts.google.com', 'login.microsoftonline.com', 'appleid.apple.com'],
+    hosts: ['chatgpt.com', 'openai.com', 'accounts.google.com', 'login.microsoftonline.com', 'login.live.com', 'appleid.apple.com'],
   },
   Claude: {
     url: 'https://claude.ai',
@@ -312,7 +327,7 @@ function cleanVaultItems(items) {
       versions = [...versions, { at, brief: latestBrief, from }]
         .slice(-VAULT_MAX_VERSIONS);
     }
-    out.push({ id, title, from, brief, at, versions });
+    out.push({ id, title, from, brief, at, pinned: x.pinned === true, versions });
   }
   return out;
 }
@@ -337,6 +352,7 @@ function vaultToMarkdown(items, exportedAt) {
     lines.push(`## ${i + 1}. ${title}`, '');
     const meta = [item.from ? `From: ${String(item.from).replace(/\s+/g, ' ').trim()}` : '',
       item.at ? `Saved: ${new Date(item.at).toISOString()}` : '',
+      item.pinned ? 'Pinned' : '',
       item.versions && item.versions.length > 1
         ? `${item.versions.length} versions kept on device (latest shown)` : '',
     ].filter(Boolean);
@@ -367,10 +383,11 @@ function cleanPromptItem(x, now) {
     category: cleanGroup(x.category),
     tags: cleanTags(x.tags),
     pinned: Boolean(x.pinned),
+    favorite: x.favorite === true,
     createdAt: Number(x.createdAt) || at,
     updatedAt: Number(x.updatedAt) || at,
-    useCount: Math.max(0, Math.floor(Number(x.useCount) || 0)),
-    lastUsedAt: Number(x.lastUsedAt) || 0,
+    useCount: Math.min(1000000, Math.max(0, Math.floor(Number(x.useCount) || 0))),
+    lastUsedAt: Math.max(0, Number(x.lastUsedAt) || 0),
   };
 }
 
@@ -424,8 +441,6 @@ function promptsToMarkdown(items, exportedAt) {
 // kind+title+body. A pack never carries profile ids, sessions or macros.
 // ---------------------------------------------------------------------------
 
-const PROMPT_PACK_SECRET_RE =
-  /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{20,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,})\b|\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{12,}|\b[a-z][a-z0-9+.-]*:\/\/[^\s\/:@]+:[^\s\/@]+@|\b[\w-]*?(?:password|passwd|pwd|api[_ -]?key|access[_ -]?token|auth[_ -]?token|refresh[_ -]?token|id[_ -]?token|client[_ -]?secret|private[_ -]?key|secret|token|cookie|session[_ -]?(?:id|token|cookie))(?:[_-][\w-]+)*\s*[:=]\s*\S+/i;
 
 function promptPackSlug(title, index) {
   const slug = String(title || 'prompt').toLowerCase()
@@ -497,6 +512,7 @@ function parsePromptPack(data) {
       tags: raw.tags,
       body: raw.body,
       pinned: false,
+      favorite: false,
     });
     if (item) items.push(item);
     else skipped += 1;
@@ -562,58 +578,212 @@ function profileHealth(profile, now, reminderDays) {
 }
 
 // ---------------------------------------------------------------------------
-// Global search across profiles + vault + prompts/snippets (local data only)
+// Wave6 parity helpers (web Wave3 / Android Wave4, ported to desktop):
+// ranked multi-word search + recent searches, pinned/sortable vault
+// briefs, favorite/sortable prompt library + remembered variables,
+// stats insights + CSV, resumable getting-started checklist. Pure and
+// local-only; secret-shaped text is never remembered (looksSecret).
 // ---------------------------------------------------------------------------
 
+function searchNormalize(text) {
+  /* NFKD + strip Latin combining accents only (U+0300–U+036F): Bangla
+     vowel signs are combining marks too and must survive. */
+  return String(text == null ? '' : text).normalize('NFKD')
+    .replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g, '').toLowerCase();
+}
+function searchTokens(query) {
+  return [...new Set(searchNormalize(query).split(/\s+/).filter(Boolean))].slice(0, 8);
+}
+function searchScore(fields, query) {
+  /* Every query word must match somewhere (AND); title > tags > body,
+     word-prefix and exact-title bonuses. Same weights as web/Android. */
+  const tokens = searchTokens(query);
+  if (!tokens.length) return -1;
+  const title = searchNormalize(fields && fields.title);
+  const tags = searchNormalize(Array.isArray(fields && fields.tags)
+    ? fields.tags.join(' ') : (fields && fields.tags));
+  const body = searchNormalize(fields && fields.body);
+  const words = (t) => t.split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);
+  const titleWords = words(title);
+  const tagWords = words(tags);
+  let score = 0;
+  for (const tok of tokens) {
+    let best = 0;
+    if (title === tok) best = 120;
+    else if (titleWords.some((w) => w.startsWith(tok))) best = 80;
+    else if (title.includes(tok)) best = 55;
+    if (tagWords.some((w) => w.startsWith(tok))) best = Math.max(best, 45);
+    else if (tags.includes(tok)) best = Math.max(best, 30);
+    if (body.includes(tok)) best = Math.max(best, 12);
+    if (!best) return -1;
+    score += best;
+  }
+  if (tokens.length > 1 && title.includes(tokens.join(' '))) score += 40;
+  return score;
+}
+function searchMatches(text, query) {
+  const tokens = searchTokens(query);
+  if (!tokens.length) return true;
+  const hay = searchNormalize(text);
+  return tokens.every((t) => hay.includes(t));
+}
 function searchSnippet(text, query, radius) {
-  const hay = String(text || '');
-  const idx = hay.toLowerCase().indexOf(query.toLowerCase());
-  if (idx < 0) return hay.replace(/\s+/g, ' ').trim().slice(0, 140);
-  const r = radius || 60;
-  const start = Math.max(0, idx - r);
-  const end = Math.min(hay.length, idx + query.length + r);
-  return `${start > 0 ? '…' : ''}${hay.slice(start, end).replace(/\s+/g, ' ').trim()}${end < hay.length ? '…' : ''}`;
+  const raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  const r = Math.max(20, Math.min(160, radius || 60));
+  if (raw.length <= r * 2) return raw;
+  const hay = searchNormalize(raw);
+  let at = -1;
+  for (const tok of searchTokens(query)) {
+    const i = hay.indexOf(tok);
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
+  if (at < 0) return raw.slice(0, r * 2).trim() + '…';
+  const start = Math.max(0, at - r);
+  const end = Math.min(raw.length, at + r);
+  return (start > 0 ? '…' : '') + raw.slice(start, end).trim() +
+    (end < raw.length ? '…' : '');
+}
+/** Recent searches: deduped, capped at 8, secret-shaped never stored.
+ *  Re-running it on load also purges anything secret-shaped from disk. */
+function recentSearchesAdd(list, query) {
+  const q = String(query || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  const clean = (Array.isArray(list) ? list : [])
+    .filter((x) => typeof x === 'string' && x.trim() && !looksSecret(x))
+    .map((x) => x.trim().slice(0, 60));
+  const deduped = [...new Map(clean.map((x) => [searchNormalize(x), x])).values()];
+  if (q.length < 2 || looksSecret(q)) return deduped.slice(0, 8);
+  return [q, ...deduped.filter((x) => searchNormalize(x) !== searchNormalize(q))].slice(0, 8);
+}
+function vaultSortItems(items, mode) {
+  const by = {
+    newest: (a, b) => (b.at || 0) - (a.at || 0),
+    oldest: (a, b) => (a.at || 0) - (b.at || 0),
+    title: (a, b) => String(a.title || '').localeCompare(String(b.title || '')),
+    largest: (a, b) => String(b.brief || '').length - String(a.brief || '').length,
+  };
+  const cmp = by[mode] || by.newest;
+  return [...(Array.isArray(items) ? items : [])].sort((a, b) =>
+    ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || cmp(a, b));
+}
+function librarySortItems(items, mode) {
+  const at = (x) => Number(x.createdAt ?? x.at) || 0;
+  const used = (x) => Number(x.lastUsedAt ?? x.lastUsed) || 0;
+  const by = {
+    used: (a, b) => (used(b) - used(a)) || (at(b) - at(a)),
+    copied: (a, b) => ((b.useCount || 0) - (a.useCount || 0)) || (used(b) - used(a)),
+    newest: (a, b) => at(b) - at(a),
+    title: (a, b) => String(a.title || '').localeCompare(String(b.title || '')),
+  };
+  const cmp = by[mode] || by.used;
+  /* Favorites first (web/Android), then the desktop pin, then the sort. */
+  return [...(Array.isArray(items) ? items : [])].sort((a, b) =>
+    ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) ||
+    ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || cmp(a, b));
+}
+/** Remembered {{variable}} values: capped, secret-shaped dropped. */
+function sanitizeVarMemory(obj) {
+  const out = {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  for (const [k, v] of Object.entries(obj).slice(0, 60)) {
+    const key = String(k).trim().slice(0, 40);
+    const val = String(v == null ? '' : v).slice(0, 200);
+    if (!key || !val || looksSecret(key) || looksSecret(val)) continue;
+    out[key] = val;
+    if (Object.keys(out).length >= 40) break;
+  }
+  return out;
+}
+function wordCount(text) {
+  const t = String(text == null ? '' : text).trim();
+  return t ? t.split(/\s+/).length : 0;
+}
+const CHECKLIST_STEPS = ['profile', 'open', 'vault', 'prompt', 'search', 'backup'];
+function cleanChecklistFlags(flags) {
+  const src = flags && typeof flags === 'object' && !Array.isArray(flags) ? flags : {};
+  const out = {};
+  for (const key of CHECKLIST_STEPS) out[key] = src[key] === true;
+  return out;
+}
+function onboardingProgress(flags) {
+  const f = cleanChecklistFlags(flags);
+  const done = CHECKLIST_STEPS.filter((k) => f[k]);
+  return {
+    done: done.length, total: CHECKLIST_STEPS.length,
+    pct: Math.round(done.length / CHECKLIST_STEPS.length * 100),
+    next: CHECKLIST_STEPS.find((k) => !f[k]) || null,
+    complete: done.length === CHECKLIST_STEPS.length,
+  };
+}
+/** Checklist flags: stored flags OR auto-detected from local data, so
+ *  progress made before this feature (or on a restored backup) counts. */
+function deriveChecklistFlags(data) {
+  const stored = cleanChecklistFlags(data && data.flags);
+  const profiles = (data && data.profiles) || [];
+  const prompts = (data && data.prompts) || [];
+  const stats = (data && data.stats) || {};
+  return {
+    profile: stored.profile || profiles.length > 0,
+    open: stored.open || profiles.some((p) => p.lastOpenedAt > 0) ||
+      (Number(stats.totalOpens) || 0) > 0,
+    vault: stored.vault || ((data && data.vault) || []).length > 0,
+    prompt: stored.prompt || prompts.some((x) => (x.useCount || 0) > 0),
+    search: stored.search || (Number(stats.searches) || 0) > 0,
+    backup: stored.backup,
+  };
+}
+function withChecklistFlag(settings, key) {
+  const clean = cleanSettings(settings, DEFAULT_SETTINGS);
+  if (CHECKLIST_STEPS.includes(key)) clean.checklistFlags[key] = true;
+  return clean;
 }
 
+/** Ranked global search across profiles + vault + prompts (local only).
+ *  Results carry their score and are best-first; ties keep the
+ *  profile → vault → prompt order. */
 function globalSearch(data, rawQuery, limit) {
   const query = String(rawQuery || '').trim().slice(0, 120);
   if (!query) return { query, results: [] };
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matchesAll = (hay) => words.every((w) => hay.toLowerCase().includes(w));
   const max = Math.min(100, Math.max(1, Number(limit) || 50));
   const results = [];
+  const push = (score, result) => { if (score >= 0) results.push({ ...result, score }); };
   for (const p of (data && data.profiles) || []) {
-    const hay = [p.name, p.service, p.group || '', p.note || '',
-      p.favorite ? 'favorite' : '', ...(p.tags || [])].join(' ');
-    if (matchesAll(hay)) {
-      results.push({
-        type: 'profile', id: p.id, title: p.name,
-        subtitle: [p.favorite ? '★ favorite' : '', p.service, p.group,
-          ...(p.tags || []).map((t) => `#${t}`)].filter(Boolean).join(' · '),
-        snippet: p.note ? searchSnippet(p.note, words[0]) : '',
-      });
-    }
+    push(searchScore({
+      title: p.name,
+      tags: [...(p.tags || []), p.group || '', p.service || '',
+        p.favorite ? 'favorite' : '', p.pinned ? 'pinned' : ''],
+      body: [p.service || '', p.group || '', p.note || ''].join(' '),
+    }, query), {
+      type: 'profile', id: p.id, title: p.name,
+      subtitle: [p.favorite ? '★ favorite' : '', p.service, p.group,
+        ...(p.tags || []).map((t) => `#${t}`)].filter(Boolean).join(' · '),
+      snippet: p.note ? searchSnippet(p.note, query) : '',
+    });
   }
   ((data && data.vault) || []).forEach((item, index) => {
-    const hay = `${item.title || ''} ${item.from || ''} ${item.brief || ''}`;
-    if (matchesAll(hay)) {
-      results.push({
-        type: 'vault', id: String(index), index, title: item.title || 'Brief',
-        subtitle: item.from || 'Context Vault',
-        snippet: searchSnippet(item.brief, words[0]),
-      });
-    }
+    push(searchScore(
+      { title: item.title || 'Brief', tags: [item.from || ''], body: item.brief || '' },
+      query), {
+      type: 'vault', id: item.id || String(index), index,
+      title: (item.pinned ? '★ ' : '') + (item.title || 'Brief'),
+      subtitle: item.from || 'Context Vault',
+      snippet: searchSnippet(item.brief, query),
+    });
   });
   for (const item of (data && data.prompts) || []) {
-    const hay = [item.title, item.category || '', ...(item.tags || []), item.body].join(' ');
-    if (matchesAll(hay)) {
-      results.push({
-        type: item.kind === 'snippet' ? 'snippet' : 'prompt', id: item.id, title: item.title,
-        subtitle: [item.kind, item.category, ...(item.tags || []).map((t) => `#${t}`)].filter(Boolean).join(' · '),
-        snippet: searchSnippet(item.body, words[0]),
-      });
-    }
+    push(searchScore({
+      title: item.title,
+      tags: [...(item.tags || []), item.category || '', item.kind || '',
+        item.favorite ? 'favorite' : '', item.pinned ? 'pinned' : ''],
+      body: item.body || '',
+    }, query), {
+      type: item.kind === 'snippet' ? 'snippet' : 'prompt', id: item.id,
+      title: (item.favorite ? '★ ' : '') + item.title,
+      subtitle: [item.kind, item.category, ...(item.tags || []).map((t) => `#${t}`)]
+        .filter(Boolean).join(' · '),
+      snippet: searchSnippet(item.body, query),
+    });
   }
+  results.sort((a, b) => b.score - a.score); // stable: ties keep type order
   return { query, results: results.slice(0, max) };
 }
 
@@ -696,15 +866,21 @@ function cleanStats(input) {
     return out;
   };
   const daily = countMap(src.dailyOpens, (k) => dayNumber(k) !== null);
+  const dailySwitches = countMap(src.dailySwitches, (k) => dayNumber(k) !== null);
   // Keep at most the most recent 366 recorded days (a year of streaks).
   const trimmedDaily = {};
   Object.keys(daily).sort().slice(-366).forEach((k) => { trimmedDaily[k] = daily[k]; });
+  const trimmedSwitches = {};
+  Object.keys(dailySwitches).sort().slice(-366)
+    .forEach((k) => { trimmedSwitches[k] = dailySwitches[k]; });
   return {
     totalOpens: Math.max(0, Math.floor(Number(src.totalOpens) || 0)),
     opensByProfile: countMap(src.opensByProfile, (k) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(k)),
     opensByService: countMap(src.opensByService, (k) =>
       Object.prototype.hasOwnProperty.call(SERVICES, k)),
     dailyOpens: trimmedDaily,
+    dailySwitches: trimmedSwitches,
+    totalSwitches: Math.max(0, Math.floor(Number(src.totalSwitches) || 0)),
     promptUses: Math.max(0, Math.floor(Number(src.promptUses) || 0)),
     vaultSaves: Math.max(0, Math.floor(Number(src.vaultSaves) || 0)),
     searches: Math.max(0, Math.floor(Number(src.searches) || 0)),
@@ -725,7 +901,7 @@ function saveStats(stats) {
 }
 
 /** Pure: returns a new stats object with one profile open recorded. */
-function recordOpen(stats, profile, now) {
+function recordOpen(stats, profile, now, isSwitch) {
   const at = Number(now) || Date.now();
   const next = cleanStats(stats);
   next.totalOpens += 1;
@@ -735,9 +911,73 @@ function recordOpen(stats, profile, now) {
   }
   const key = dayKey(at);
   next.dailyOpens[key] = (next.dailyOpens[key] || 0) + 1;
+  if (isSwitch) {
+    next.dailySwitches[key] = (next.dailySwitches[key] || 0) + 1;
+    next.totalSwitches += 1;
+  }
   if (!next.firstUsedAt) next.firstUsedAt = at;
   next.lastUsedAt = at;
   return cleanStats(next);
+}
+
+/** Per-day {opens, switches} map from the stored daily counters. */
+function perDayStats(stats) {
+  const clean = cleanStats(stats);
+  const out = {};
+  for (const k of Object.keys(clean.dailyOpens)) {
+    out[k] = { opens: clean.dailyOpens[k], switches: clean.dailySwitches[k] || 0 };
+  }
+  for (const k of Object.keys(clean.dailySwitches)) {
+    if (!out[k]) out[k] = { opens: 0, switches: clean.dailySwitches[k] };
+  }
+  return out;
+}
+/** Insights over per-day counts (web/Android parity): last 7 days vs the
+ *  7 before, best day, average per active day, switch rate. Counts only. */
+function statsInsights(perDay, last14Keys) {
+  const day = (k) => {
+    const d = perDay && perDay[k];
+    return {
+      opens: Math.max(0, Math.floor(Number(d && d.opens) || 0)),
+      switches: Math.max(0, Math.floor(Number(d && d.switches) || 0)),
+    };
+  };
+  const keys = Array.isArray(last14Keys) ? last14Keys : [];
+  const sum = (ks) => ks.reduce((n, k) => n + day(k).opens, 0);
+  const last7 = sum(keys.slice(-7));
+  const prev7 = sum(keys.slice(0, Math.max(0, keys.length - 7)));
+  let totalOpens = 0;
+  let totalSwitches = 0;
+  let activeDays = 0;
+  let bestDay = { key: null, opens: 0 };
+  for (const k of Object.keys(perDay || {})) {
+    if (dayNumber(k) === null) continue;
+    const d = day(k);
+    totalOpens += d.opens;
+    totalSwitches += d.switches;
+    if (d.opens > 0) activeDays += 1;
+    if (d.opens > bestDay.opens) bestDay = { key: k, opens: d.opens };
+  }
+  return {
+    last7, prev7,
+    deltaPct: prev7 > 0 ? Math.round((last7 - prev7) / prev7 * 100)
+      : (last7 > 0 ? 100 : 0),
+    totalOpens, totalSwitches, activeDays, bestDay,
+    avgPerActiveDay: activeDays ? Math.round(totalOpens / activeDays * 10) / 10 : 0,
+    switchRate: totalOpens
+      ? Math.min(100, Math.round(totalSwitches / totalOpens * 100)) : 0,
+  };
+}
+/** Counts-only CSV: date,opens,switches — no profile data, ever. */
+function statsCsv(perDay) {
+  const rows = ['date,opens,switches'];
+  for (const k of Object.keys(perDay || {}).sort()) {
+    if (dayNumber(k) === null) continue;
+    const d = perDay[k] || {};
+    rows.push(k + ',' + Math.max(0, Math.floor(Number(d.opens) || 0)) + ',' +
+      Math.max(0, Math.floor(Number(d.switches) || 0)));
+  }
+  return rows.join('\n') + '\n';
 }
 
 function statsSummary(data, now) {
@@ -754,12 +994,22 @@ function statsSummary(data, now) {
     return total;
   };
   const streaks = usageStreaks(stats.dailyOpens, at);
+  const keys14 = Array.from({ length: 14 }, (_, i) =>
+    new Date((todayNum - (13 - i)) * DAY_MS).toISOString().slice(0, 10));
+  const insights = statsInsights(perDayStats(stats), keys14);
   const byProfile = profiles
     .map((p) => ({ id: p.id, name: p.name, service: p.service, opens: stats.opensByProfile[p.id] || 0 }))
     .sort((a, b) => b.opens - a.opens);
   return {
     totalOpens: stats.totalOpens,
-    opensLast7Days: opensInLastDays(7),
+    opensLast7Days: insights.last7,
+    opensPrev7Days: insights.prev7,
+    opensDeltaPct: insights.deltaPct,
+    bestDay: insights.bestDay,
+    avgOpensPerActiveDay: insights.avgPerActiveDay,
+    switchRate: insights.switchRate,
+    totalSwitches: stats.totalSwitches,
+    insights,
     opensLast30Days: opensInLastDays(30),
     opensByService: stats.opensByService,
     mostUsedProfile: byProfile.length && byProfile[0].opens > 0 ? byProfile[0] : null,
@@ -1069,7 +1319,20 @@ const DEFAULT_SETTINGS = {
   lastUpdateCheckAt: 0,
   language: 'en', // 'en' | 'bn' — English unless the user picks Bangla
   autoLaunch: false, // start at login; OFF by default, explicit opt-in only
+  // Wave6 device-local state (never in backups — see buildBackup):
+  recentSearches: [], // capped, secret-shaped queries never stored
+  promptVarMemory: {}, // remembered {{variable}} values, secret-shaped dropped
+  checklistFlags: {}, // getting-started progress (auto-detected too)
+  checklistDismissed: false,
+  vaultSort: 'newest',
+  librarySort: 'used',
+  libraryFavOnly: false,
 };
+/** Settings keys that stay on this device and never enter a backup. */
+const DEVICE_LOCAL_SETTINGS = [
+  'recentSearches', 'promptVarMemory', 'checklistFlags',
+  'checklistDismissed', 'vaultSort', 'librarySort', 'libraryFavOnly',
+];
 
 /** A custom accent is exactly one #rrggbb colour — nothing else reaches CSS. */
 function cleanCustomAccent(value) {
@@ -1105,6 +1368,13 @@ function cleanSettings(input, base) {
     lastUpdateCheckAt: Number(pick('lastUpdateCheckAt')) || 0,
     language: LANGUAGES.includes(pick('language')) ? pick('language') : 'en',
     autoLaunch: Boolean(pick('autoLaunch')),
+    recentSearches: recentSearchesAdd(pick('recentSearches'), ''),
+    promptVarMemory: sanitizeVarMemory(pick('promptVarMemory')),
+    checklistFlags: cleanChecklistFlags(pick('checklistFlags')),
+    checklistDismissed: Boolean(pick('checklistDismissed')),
+    vaultSort: VAULT_SORTS.includes(pick('vaultSort')) ? pick('vaultSort') : 'newest',
+    librarySort: LIBRARY_SORTS.includes(pick('librarySort')) ? pick('librarySort') : 'used',
+    libraryFavOnly: Boolean(pick('libraryFavOnly')),
   };
 }
 
@@ -1215,7 +1485,11 @@ function buildBackup(profiles, vault, settings, prompts, macros) {
     // Optional fields: older builds ignore them, newer builds restore them.
     prompts: exportedPrompts,
     macros: exportedMacros,
-    settings: cleanSettings(settings, DEFAULT_SETTINGS),
+    settings: (() => {
+      const clean = cleanSettings(settings, DEFAULT_SETTINGS);
+      for (const key of DEVICE_LOCAL_SETTINGS) delete clean[key];
+      return clean;
+    })(),
   };
 }
 
@@ -1264,12 +1538,14 @@ function sanitizeBackup(data) {
     }
     return [m];
   }));
+  const settings = cleanSettings(data.settings, DEFAULT_SETTINGS);
+  for (const key of DEVICE_LOCAL_SETTINGS) delete settings[key];
   return {
     profiles,
     vault: cleanVaultItems(data.vault),
     prompts: importedPrompts,
     macros,
-    settings: cleanSettings(data.settings, DEFAULT_SETTINGS),
+    settings,
   };
 }
 
@@ -1814,6 +2090,9 @@ function findProfile(profiles, id) {
 }
 
 function registerIpc() {
+  const flagChecklist = (key) => {
+    try { saveSettings(withChecklistFlag(loadSettings(), key)); } catch { /* advisory */ }
+  };
   ipcMain.handle('mas:list-profiles', (event) => {
     assertShellSender(event);
     return loadProfiles();
@@ -1836,6 +2115,7 @@ function registerIpc() {
     });
     profiles.push(profile);
     saveProfiles(profiles);
+    flagChecklist('profile');
     refreshMenus();
     return profiles;
   });
@@ -1907,7 +2187,8 @@ function registerIpc() {
     const settings = loadSettings();
     settings.recentIds = [profile.id, ...settings.recentIds.filter((x) => x !== profile.id)].slice(0, 20);
     saveSettings(settings);
-    saveStats(recordOpen(loadStats(), profile, Date.now()));
+    saveStats(recordOpen(loadStats(), profile, Date.now(),
+      Boolean(activeProfileId && activeProfileId !== profile.id)));
     showProfile(profile);
     return { id: profile.id, name: profile.name, service: profile.service };
   });
@@ -1942,6 +2223,7 @@ function registerIpc() {
     const clean = cleanVaultItems(items);
     writeJson('vault.json', clean);
     if (clean.length > before) {
+      flagChecklist('vault');
       const stats = loadStats();
       stats.vaultSaves += clean.length - before;
       stats.lastUsedAt = Date.now();
@@ -1973,7 +2255,10 @@ function registerIpc() {
   // parsed JSON back and re-validates everything here in main.
   ipcMain.handle('mas:export-backup', (event) => {
     assertShellSender(event);
-    return buildBackup(loadProfiles(), loadVault(), loadSettings(), loadPrompts(), loadMacros());
+    const backup = buildBackup(
+      loadProfiles(), loadVault(), loadSettings(), loadPrompts(), loadMacros());
+    flagChecklist('backup');
+    return backup;
   });
 
   ipcMain.handle('mas:import-backup', async (event, input) => {
@@ -2016,6 +2301,8 @@ function registerIpc() {
       onboarded: current.onboarded,
       autoLaunch: current.autoLaunch,
       recentIds: current.recentIds.filter((id) => profiles.some((p) => p.id === id)),
+      // Device-local Wave6 state never travels in a backup (either way).
+      ...Object.fromEntries(DEVICE_LOCAL_SETTINGS.map((k) => [k, current[k]])),
     });
     layoutProfileViews();
     refreshMenus();
@@ -2043,8 +2330,12 @@ function registerIpc() {
       updatedAt: Date.now(),
       useCount: existing ? existing.useCount : 0,
       lastUsedAt: existing ? existing.lastUsedAt : 0,
+      // Editing keeps the favorite unless the form explicitly toggles it.
+      favorite: input && 'favorite' in input
+        ? input.favorite === true : Boolean(existing && existing.favorite),
     });
     if (!item) throw new Error('Prompt text is required');
+    flagChecklist('prompt');
     const next = existing
       ? prompts.map((x) => (x.id === item.id ? item : x))
       : [item, ...prompts];
@@ -2134,6 +2425,7 @@ function registerIpc() {
     item.useCount += 1;
     item.lastUsedAt = Date.now();
     savePrompts(prompts);
+    flagChecklist('prompt');
     const stats = loadStats();
     stats.promptUses += 1;
     stats.lastUsedAt = Date.now();
@@ -2175,7 +2467,45 @@ function registerIpc() {
       stats.searches += 1;
       saveStats(stats);
     }
-    return result;
+    return { ...result, recentSearches: loadSettings().recentSearches };
+  });
+
+  // Remember a search only when the user acts on it (opens a result /
+  // presses Enter) — typing alone never fills the history, and a
+  // secret-shaped query is refused in main whatever the renderer sends.
+  ipcMain.handle('mas:remember-search', (event, query) => {
+    assertShellSender(event);
+    const settings = loadSettings();
+    settings.recentSearches = recentSearchesAdd(settings.recentSearches, query);
+    const saved = saveSettings(withChecklistFlag(settings, 'search'));
+    return saved.recentSearches;
+  });
+
+  ipcMain.handle('mas:clear-recent-searches', (event) => {
+    assertShellSender(event);
+    const settings = loadSettings();
+    settings.recentSearches = [];
+    saveSettings(settings);
+    return [];
+  });
+
+  ipcMain.handle('mas:get-checklist', (event) => {
+    assertShellSender(event);
+    const settings = loadSettings();
+    const flags = deriveChecklistFlags({
+      flags: settings.checklistFlags,
+      profiles: loadProfiles(), vault: loadVault(),
+      prompts: loadPrompts(), stats: loadStats(),
+    });
+    return {
+      flags, progress: onboardingProgress(flags),
+      dismissed: settings.checklistDismissed, steps: CHECKLIST_STEPS,
+    };
+  });
+
+  ipcMain.handle('mas:stats-csv', (event) => {
+    assertShellSender(event);
+    return statsCsv(perDayStats(loadStats()));
   });
 
   ipcMain.handle('mas:profile-health', (event) => {
@@ -2298,7 +2628,29 @@ module.exports = {
   parsePromptPack,
   mergePromptPack,
   profileHealth,
+  looksSecret,
+  searchNormalize,
+  searchTokens,
+  searchScore,
+  searchMatches,
+  searchSnippet,
+  recentSearchesAdd,
+  vaultSortItems,
+  librarySortItems,
+  sanitizeVarMemory,
+  wordCount,
+  CHECKLIST_STEPS,
+  VAULT_SORTS,
+  LIBRARY_SORTS,
+  DEVICE_LOCAL_SETTINGS,
+  cleanChecklistFlags,
+  onboardingProgress,
+  deriveChecklistFlags,
+  withChecklistFlag,
   globalSearch,
+  perDayStats,
+  statsInsights,
+  statsCsv,
   cleanStats,
   recordOpen,
   statsSummary,

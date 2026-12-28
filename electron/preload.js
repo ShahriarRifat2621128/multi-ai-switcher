@@ -46,6 +46,12 @@ contextBridge.exposeInMainWorld('multiAiSwitcher', {
     ipcRenderer.invoke('mas:set-macro-recording', Boolean(recording)),
   // Global search / profile health / local stats
   globalSearch: (query) => ipcRenderer.invoke('mas:global-search', String(query || '')),
+  // Recent searches are remembered in main only on an acted-on query;
+  // secret-shaped queries are refused there. Checklist + stats CSV too.
+  rememberSearch: (query) => ipcRenderer.invoke('mas:remember-search', String(query || '')),
+  clearRecentSearches: () => ipcRenderer.invoke('mas:clear-recent-searches'),
+  getChecklist: () => ipcRenderer.invoke('mas:get-checklist'),
+  statsCsv: () => ipcRenderer.invoke('mas:stats-csv'),
   profileHealth: () => ipcRenderer.invoke('mas:profile-health'),
   getStats: () => ipcRenderer.invoke('mas:get-stats'),
   resetStats: () => ipcRenderer.invoke('mas:reset-stats'),

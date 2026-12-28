@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Mic/camera are requested at runtime ONLY when an allowlisted
+         official site asks for them inside a profile (voice input /
+         camera upload); see ProfileActivity.onPermissionRequest.
+         Denied by default for every other origin/resource. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature android:name="android.hardware.microphone"
+        android:required="false" />
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -41,6 +51,15 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_profiles_info" />
         </receiver>
+        <!-- Camera capture target for the in-profile file chooser:
+             exposes only cache/capture/ via per-intent grants. -->
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <!-- One process slot per profile: WebView data directory suffix can only
              be set once per process, so each profile runs in its own process
              with its own isolated cookies/session storage. -->

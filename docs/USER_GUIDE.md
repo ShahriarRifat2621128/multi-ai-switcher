@@ -1,12 +1,12 @@
 # Multi AI Switcher — User Guide
 
-Multi AI Switcher **1.3.0** (web, Android and desktop all ship as 1.3.0)
+Multi AI Switcher **1.4.0** (web, Android and desktop all ship as 1.4.0)
 keeps your own **Muse, ChatGPT, Claude and Gemini**
 accounts one tap apart, without ever asking for a password. This guide
 covers switching, moving a conversation between accounts with Context
 Vault, the security model, and the honest limits. Builds are unsigned,
 Google sign-in may be blocked inside embedded browsers, and CI/device
-verification of the 1.3.0 features is still pending — see §5.
+verification of the 1.4.0 features is still pending — see §5.
 
 > Short version: add a profile → log in on the official site inside that
 > profile → switch from the ☰ menu. To continue a chat in another account,
@@ -47,6 +47,13 @@ supports up to **8 profiles** in this version.
 3. That profile now stays logged in until you clear its data, delete it,
    or the service itself expires the session.
 
+On Android, sign-in popups (Google/Apple/Microsoft/Meta) open inside
+the same isolated profile. If a page fails to load, an error panel
+offers **Retry** or **Open official site in browser** (🌐 in the top
+bar does the same) — but a browser login stays in the browser and does
+not sign in the profile. See the Google sign-in note in
+[FAQ.md](FAQ.md) if Google blocks the embedded browser.
+
 ### Switch
 
 - Tap/click **☰**, then the profile you want. The active profile is
@@ -75,8 +82,9 @@ supports up to **8 profiles** in this version.
 | Profile limit | Unlimited (but shared login) | Unlimited | 8 |
 | Keyboard shortcuts & macros | Macros (custom shortcuts) | `Ctrl/Cmd+1–9`, `Ctrl/Cmd+K`, `Ctrl/Cmd+B`, plus macros | — |
 | App PIN lock | Optional; only a salted PBKDF2 hash of the PIN is stored | — | Optional; only a salted PBKDF2 hash of the PIN is stored |
-| Interface language | English only in 1.3.0 (your own Bangla text works everywhere) | English default, বাংলা (Bangla) toggle for main labels | English default, বাংলা (Bangla) toggle for main labels |
+| Interface language | English only in 1.4.0 (your own Bangla text works everywhere) | English default, বাংলা (Bangla) toggle for main labels | English default, বাংলা (Bangla) toggle for main labels |
 | Prompt packs (JSON export/import) | ✅ | ✅ | ✅ |
+| Ranked search, pinned briefs, prompt favorites, stats insights/CSV, getting-started checklist | ✅ | ✅ | ✅ |
 | Home-screen widget / shortcuts | — | — | ✅ (PIN still checked first) |
 | Auto-launch at login | — | Opt-in, off by default (Windows/macOS packaged builds) | — |
 
@@ -148,6 +156,38 @@ it locally, **you** paste it into the next account.
   the full context is truncated first (you will see a marker saying so)
   and the structured sections survive.
 
+### Search, library, stats and the getting-started checklist (1.4.0)
+
+On every platform:
+
+- **Global search** looks across profiles, vault briefs and prompts at
+  once. Every word you type must match (in any field), best matches come
+  first (title beats tags beats body), and accents are folded while
+  Bangla text stays intact. Searches you act on are kept as **recent
+  searches** on this device only (clear them with *Clear history*);
+  a query that looks like a password or key is never remembered.
+- **Vault briefs** can be pinned (★, stays on top in every sort),
+  sorted (newest/oldest/title/largest), duplicated and searched; each
+  card shows its word count.
+- **Prompt library** items can be favorited (★, stays on top), filtered
+  to favorites only, and sorted by recently used / most copied / newest /
+  title. When you copy a prompt with `{{variable}}` placeholders, the
+  values you type are remembered on this device for next time —
+  secret-looking values are never stored.
+- **Stats insights** show the last 7 days vs the 7 before, your best
+  day, average opens per active day and switch rate, with a
+  **counts-only CSV** export (`date,opens,switches` — no profile data).
+- The **getting-started checklist** auto-detects what you have already
+  done (add/open a profile, save a brief, use a prompt, search, export
+  a backup), can be hidden, and can be brought back (Settings on
+  web/Android; replay the welcome tour on desktop). No step ever asks
+  for a password — opening a profile goes to the official site, which
+  shows its own login.
+
+Recent searches, remembered variable values, checklist progress and
+sort choices are **device-local**: they are never included in a backup
+export, and importing a backup does not overwrite them.
+
 ## 4. Security model
 
 Why this is safer than the "multi account" apps from reels: those ask you
@@ -213,7 +253,7 @@ passwords and two-factor authentication on each account.
   labels are the reliable path for Bangla/Banglish pastes, and the
   brief stays editable before copying. Details and extraction rules:
   [VAULT_TEMPLATES.md](VAULT_TEMPLATES.md).
-- **1.3.0 is in code, not yet device-verified.** CI/device verification
+- **1.4.0 is in code, not yet device-verified.** CI/device verification
   is pending: automated tests cover the vault brief/redaction, version
   diff, prompt-pack schema, backup validation and version consistency,
   but login flows, the Android widget, desktop auto-launch and the
@@ -223,9 +263,9 @@ passwords and two-factor authentication on each account.
 
 ## 6. Check your version
 
-Every platform ships as **1.3.0**. Web shows a **v1.3.0** badge by the
-title (and in the footer); Android shows **Version 1.3.0** in
-*PIN & settings*; desktop shows **Installed version: 1.3.0** in the
+Every platform ships as **1.4.0**. Web shows a **v1.4.0** badge by the
+title (and in the footer); Android shows **Version 1.4.0** in
+*PIN & settings*; desktop shows **Installed version: 1.4.0** in the
 Updates section. If yours shows anything else, download the current
 build from the Releases page — no login needed — and expect the
 unsigned-build warning for your platform (see [FAQ.md](FAQ.md)).
@@ -240,5 +280,5 @@ unsigned-build warning for your platform (see [FAQ.md](FAQ.md)).
 - [FAQ.md](FAQ.md) — Google sign-in blocks, expired sessions, unsigned
   build warnings, and other troubleshooting.
 - Maintainers: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) — the
-  v1.3.0 tagging/publishing gate (CI, Pages, asset verification,
+  v1.4.0 tagging/publishing gate (CI, Pages, asset verification,
   smoke tests).

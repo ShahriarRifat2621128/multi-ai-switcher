@@ -1,7 +1,7 @@
 # Performance budgets & profiling
 
-Budgets for the **1.3.0** app's **own UI** (web, Android and desktop all
-ship as 1.3.0). Pages loaded inside profiles are the
+Budgets for the **1.4.0** app's **own UI** (web, Android and desktop all
+ship as 1.4.0). Pages loaded inside profiles are the
 official Muse / ChatGPT / Claude / Gemini sites — their weight and speed are
 theirs; this app only controls its shell, drawer, vault and library.
 
@@ -52,7 +52,7 @@ Re-check with `wc -c` before quoting; these grow as features land.
 | Idle memory, shell only (no profile open) | ≤ 200 MB | Data unavailable |
 | Memory per open profile view | report actual; cap alive views (LRU) | Data unavailable |
 | Profile switch (already-open view) | ≤ 300 ms to visible | Data unavailable |
-| Installer size | report actual per OS | Data unavailable — fill from the real 1.3.0 release assets (see [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) §3/§9) |
+| Installer size | report actual per OS | Data unavailable — fill from the real 1.4.0 release assets (see [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) §3/§9) |
 
 ### Android
 

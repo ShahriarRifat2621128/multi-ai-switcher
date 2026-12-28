@@ -1,8 +1,8 @@
 # Multi AI Switcher — FAQ & Troubleshooting
 
-For Multi AI Switcher **1.3.0** (web, Android and desktop). Builds are
+For Multi AI Switcher **1.4.0** (web, Android and desktop). Builds are
 unsigned, Google sign-in may be blocked inside embedded browsers, and
-CI/device verification of the 1.3.0 features is still pending — several
+CI/device verification of the 1.4.0 features is still pending — several
 answers below are exactly those limits, stated plainly.
 
 Quick answers first, then the three problems people actually hit:
@@ -21,14 +21,14 @@ local extras you create yourself (notes, favorites, briefs, prompts) —
 locally on your device. See the security model in
 [USER_GUIDE.md](USER_GUIDE.md#4-security-model).
 
-### Which version am I on, and where do I get 1.3.0?
+### Which version am I on, and where do I get 1.4.0?
 
-Web shows a **v1.3.0** badge by the title; Android shows
-**Version 1.3.0** in *PIN & settings*; desktop shows
-**Installed version: 1.3.0** in the Updates section. Downloads are on
+Web shows a **v1.4.0** badge by the title; Android shows
+**Version 1.4.0** in *PIN & settings*; desktop shows
+**Installed version: 1.4.0** in the Updates section. Downloads are on
 the project's GitHub Releases page (no login needed): Android
 `MultiAISwitcher-android.apk`, Windows/macOS/Linux installers named
-`MultiAISwitcher-1.3.0-…`, and `MultiAISwitcher-web.zip` for the web
+`MultiAISwitcher-1.4.0-…`, and `MultiAISwitcher-web.zip` for the web
 version. Only download from that official page — builds are unsigned,
 so the warnings below are expected, and a file from anywhere else is
 not verifiable. Maintainers verify all 10 release assets against
@@ -66,6 +66,18 @@ or a vault-only JSON will be rejected as "not a valid backup" rather
 than half-imported. Keep exported files private: they contain your
 notes and whatever context you pasted.
 
+### Are my recent searches / prompt variable values stored or backed up?
+
+Only on the device, and never in a backup. A search is remembered only
+when you act on it (open a result), the list is capped, *Clear history*
+empties it, and a query that looks like a password or key is never
+stored. The same goes for `{{variable}}` values you fill in when
+copying a prompt: remembered locally for next time, secret-looking
+values dropped, and neither recent searches, variable values nor
+getting-started checklist progress are included in a backup export —
+importing a backup does not overwrite them either. The stats CSV
+export is counts only (`date,opens,switches`), with no profile data.
+
 ### I forgot my app PIN (Android / web). Can you recover it?
 
 No — only a salted PBKDF2 hash of the PIN is stored, so
@@ -85,6 +97,11 @@ your password. Google sometimes refuses sign-in inside embedded browsers
 (Android WebView, Electron) because it cannot verify the browser the way
 it can with Chrome. Gemini and "Continue with Google" buttons on other
 services are the usual places it appears.
+
+On Android, a hint banner appears when Google sign-in loads, and the
+🌐 button in a profile opens the official site in your system browser.
+Note honestly: logging in in the browser uses the browser's session —
+it does **not** sign in the isolated profile in this app.
 
 Try, in order:
 
@@ -206,7 +223,7 @@ another account.
 Desktop and Android have a Bangla toggle for the main interface labels
 (English is the default; your profile names, notes, briefs and prompts
 stay exactly as you wrote them). The **web UI is English-only in
-1.3.0** — but your own Bangla text works everywhere on web too,
+1.4.0** — but your own Bangla text works everywhere on web too,
 including vault briefs: distinct Bangla bullets are kept, and explicit
 labels (`Goal:`, `Next:`, `Blocked:`) extract Bangla values reliably.
 

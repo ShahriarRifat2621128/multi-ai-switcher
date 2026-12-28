@@ -50,6 +50,9 @@ let settings = {
   sessionReminderDays: 90, minimizeToTray: false, checkUpdatesOnLaunch: true,
   dismissedUpdateVersion: '', lastUpdateCheckAt: 0,
   language: 'en', autoLaunch: false,
+  recentSearches: [], promptVarMemory: {}, checklistFlags: {},
+  checklistDismissed: false, vaultSort: 'newest', librarySort: 'used',
+  libraryFavOnly: false,
 };
 
 /* Main UI labels in English (default) and Bangla (opt-in toggle).
@@ -126,6 +129,12 @@ const I18N = {
     statVault: 'vault briefs', statPrompts: 'prompts + snippets',
     statPromptCopies: 'prompt copies', statSearches: 'global searches',
     statMacroUses: 'macro uses', statFavorites: 'favorites',
+    gettingStarted: 'Getting started', hideChecklist: 'Hide checklist',
+    recentSearches: 'Recent searches', clearHistory: 'Clear history',
+    favoritesOnly: '★ Favorites only', exportStatsCsv: 'Export stats CSV',
+    statPrev7: 'opens, previous 7 days', statBestDay: 'best day (opens)',
+    statAvgDay: 'opens per active day', statSwitchRate: 'switch rate %',
+    sortVault: 'Sort saved briefs', sortLibrary: 'Sort prompt library',
   },
   bn: {
     skipToProfiles: 'প্রোফাইলে যান', openMenu: 'অ্যাকাউন্ট বদলানোর মেনু খুলুন',
@@ -196,6 +205,12 @@ const I18N = {
     statVault: 'ভল্ট ব্রিফ', statPrompts: 'প্রম্পট + স্নিপেট',
     statPromptCopies: 'প্রম্পট কপি', statSearches: 'গ্লোবাল খোঁজ',
     statMacroUses: 'ম্যাক্রো ব্যবহার', statFavorites: 'প্রিয়',
+    gettingStarted: 'শুরু করুন', hideChecklist: 'চেকলিস্ট লুকান',
+    recentSearches: 'সাম্প্রতিক খোঁজ', clearHistory: 'ইতিহাস মুছুন',
+    favoritesOnly: '★ শুধু প্রিয়', exportStatsCsv: 'পরিসংখ্যান CSV রপ্তানি',
+    statPrev7: 'খোলা, আগের ৭ দিন', statBestDay: 'সেরা দিন (খোলা)',
+    statAvgDay: 'সক্রিয় দিনে খোলা', statSwitchRate: 'বদলের হার %',
+    sortVault: 'ব্রিফ সাজান', sortLibrary: 'প্রম্পট সাজান',
   },
 };
 
@@ -220,6 +235,7 @@ function applyLanguage() {
   applyingLanguage = true;
   try {
     render();
+    if (typeof renderVault === 'function' && $('vList')) renderVault();
     if (typeof renderPrompts === 'function') renderPrompts();
     if (typeof renderMacros === 'function') renderMacros();
   } finally {
@@ -256,12 +272,12 @@ function matches(p) {
   if (groupFilter === '__none' && p.group) return false;
   if (groupFilter && groupFilter !== '__none' && groupFilter !== '__fav' &&
       p.group !== groupFilter) return false;
-  const q = searchInput.value.trim().toLowerCase();
+  const q = searchInput.value.trim();
   if (!q) return true;
   const hay = [p.name, p.service, p.group || '', p.note || '',
     p.favorite ? 'favorite' : '', p.pinned ? 'pinned' : '',
-    ...(p.tags || [])].join(' ').toLowerCase();
-  return q.split(/\s+/).every((word) => hay.includes(word));
+    ...(p.tags || [])].join(' ');
+  return searchMatches(hay, q);
 }
 
 /** Display order: favorites first, then pinned, then stored (Ctrl+1–9). */
@@ -620,6 +636,7 @@ async function openProfile(id) {
   render();
   await syncOverlay();
   announce(`Switched to ${opened.name} (${opened.service})`);
+  if (typeof refreshChecklist === 'function') refreshChecklist();
   if (typeof refreshStats === 'function') refreshStats();
   if (typeof refreshHealth === 'function') refreshHealth();
 }
@@ -757,6 +774,7 @@ async function saveDialog() {
   render();
   renderMacros();
   announce(`Profile ${name} saved`);
+  if (typeof refreshChecklist === 'function') refreshChecklist();
   if (typeof refreshHealth === 'function') refreshHealth();
   if (typeof refreshStats === 'function') refreshStats();
 }
@@ -846,6 +864,7 @@ function wireBackup() {
     const backup = await api.exportBackup();
     downloadJson(`multi-ai-switcher-backup-${new Date().toISOString().slice(0, 10)}.json`, backup);
     announce('Backup exported. It contains no passwords, cookies or sessions.');
+    if (typeof refreshChecklist === 'function') refreshChecklist();
   });
   $('backupImportBtn').addEventListener('click', () => $('backupImport').click());
   $('backupImport').addEventListener('change', async (event) => {
@@ -879,6 +898,7 @@ function wireBackup() {
       applySettings();
       render();
       renderVault();
+      if (typeof refreshChecklist === 'function') refreshChecklist();
       if (typeof renderPrompts === 'function') renderPrompts();
       if (typeof refreshHealth === 'function') await refreshHealth();
       await syncOverlay();
@@ -1167,11 +1187,13 @@ if (typeof module !== 'undefined' && module.exports) {
 async function persistVault() {
   vaultItems = await api.vaultSave(vaultItems);
   renderVault();
+  if (typeof refreshChecklist === 'function') refreshChecklist();
   if (typeof refreshStats === 'function') refreshStats();
 }
 
 function renderVault() {
   const list = $('vList');
+  if (!list) return;
   list.innerHTML = '';
   if (!vaultItems.length) {
     const p = document.createElement('p');
@@ -1180,18 +1202,38 @@ function renderVault() {
     list.appendChild(p);
     return;
   }
-  vaultItems.forEach((item, i) => {
+  const q = ($('vSearch') && $('vSearch').value || '').trim();
+  const shown = vaultSortItems(vaultItems.filter((item) =>
+    searchMatches(`${item.title || ''} ${item.from || ''} ${item.brief || ''}`, q)),
+  settings.vaultSort || 'newest');
+  if (!shown.length) {
+    const p = document.createElement('p');
+    p.className = 'note';
+    p.textContent = 'No briefs match your search — try fewer words.';
+    list.appendChild(p);
+    return;
+  }
+  shown.forEach((item) => {
     const card = document.createElement('div');
     card.className = 'card vault-item';
     const title = document.createElement('h3');
-    title.textContent = item.title || 'Brief';
+    title.textContent = (item.pinned ? '★ ' : '') + (item.title || 'Brief');
     const svc = document.createElement('div');
     svc.className = 'svc';
     const versionCount = Array.isArray(item.versions) ? item.versions.length : 1;
-    svc.textContent = `${new Date(item.at).toLocaleString()} · local only · v${versionCount}` +
+    svc.textContent = `${new Date(item.at).toLocaleString()} · ` +
+      `${wordCount(item.brief).toLocaleString()} words · local only · v${versionCount}` +
       (versionCount > 1 ? ` (${versionCount} versions)` : '');
     const row = document.createElement('div');
     row.className = 'row';
+    const pinBtn = makeButton(item.pinned ? '★ Pinned' : '☆ Pin', '', async () => {
+      const target = vaultItems.find((x) => x.id === item.id);
+      if (!target) return;
+      target.pinned = !target.pinned;
+      await persistVault();
+      announce(target.pinned ? 'Brief pinned to the top' : 'Brief unpinned');
+    }, `${item.pinned ? 'Unpin brief' : 'Pin brief'} ${item.title || 'Brief'}`);
+    pinBtn.setAttribute('aria-pressed', String(Boolean(item.pinned)));
     row.append(
       makeButton('Open', '', () => {
         $('vBrief').value = item.brief;
@@ -1206,12 +1248,27 @@ function renderVault() {
         announce('Brief copied');
         alert('Brief copied. Paste it into the other profile.');
       }, `Copy brief ${item.title || 'Brief'}`),
+      pinBtn,
+      makeButton('Duplicate', '', async () => {
+        if (vaultItems.length >= 200) {
+          alert('Vault is full (200 briefs) — delete one first.');
+          return;
+        }
+        const now = Date.now();
+        vaultItems.unshift({
+          title: `${item.title || 'Brief'} (copy)`.slice(0, 120),
+          from: item.from || '', brief: item.brief, at: now, pinned: false,
+          versions: [{ at: now, brief: String(item.brief).slice(0, 30000), from: item.from || '' }],
+        });
+        await persistVault();
+        announce('Brief duplicated');
+      }, `Duplicate brief ${item.title || 'Brief'}`),
       makeButton(t('history'), '', () => openVaultHistory(item.id),
         `${t('versionHistory')} for ${item.title || 'Brief'}`),
       makeButton('Delete', 'danger', async () => {
         if (!confirm('Delete this brief from this device?')) return;
         if (editingVaultId === item.id) editingVaultId = null;
-        vaultItems.splice(i, 1);
+        vaultItems = vaultItems.filter((x) => x.id !== item.id);
         await persistVault();
         updateVaultEditState();
       }, `Delete brief ${item.title || 'Brief'}`)
@@ -1335,7 +1392,7 @@ function wire() {
   $('drawerAdd').addEventListener('click', () => openDialog(null));
   $('drawerVault').addEventListener('click', showVault);
   $('drawerHome').addEventListener('click', showHome);
-  $('drawerTour').addEventListener('click', openTour);
+  $('drawerTour').addEventListener('click', async () => { await reshowChecklist(); openTour(); });
   $('homeBtn').addEventListener('click', showHome);
   $('vaultBtn').addEventListener('click', showVault);
   $('cancelBtn').addEventListener('click', closeDialog);
@@ -1402,7 +1459,7 @@ function wire() {
     await updateSettings({ largeText: !settings.largeText });
     announce(`Larger text ${settings.largeText ? 'on' : 'off'}`);
   });
-  $('tourBtn').addEventListener('click', openTour);
+  $('tourBtn').addEventListener('click', async () => { await reshowChecklist(); openTour(); });
   $('tourBack').addEventListener('click', () => { tourIndex = Math.max(0, tourIndex - 1); renderTour(); });
   $('tourNext').addEventListener('click', async () => {
     if (tourIndex < TOUR.length - 1) {
@@ -1463,7 +1520,7 @@ async function init() {
     api.listProfiles(), api.vaultLoad(), api.promptsLoad(),
     api.macrosLoad(), api.getSettings(),
   ]);
-  await Promise.all([refreshHealth(), refreshStats(), refreshAppInfo()]);
+  await Promise.all([refreshHealth(), refreshStats(), refreshAppInfo(), refreshChecklist()]);
   // Respect the OS preference on first run.
   if (!settings.onboarded && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     settings = await api.setSettings({ reduceMotion: true });
@@ -1496,6 +1553,50 @@ let editingPromptId = null;
 let promptKindFilter = 'all';
 let globalSearchResults = [];
 let globalSearchIndex = -1;
+
+let checklistCache = null;
+
+/* Wave6 local mirrors of the main-process helpers (main stays
+   authoritative for global search, storage and secret-guarding). */
+function searchNormalize(text) {
+  return String(text == null ? '' : text).normalize('NFKD')
+    .replace(/[\u0300-\u036f\u200b-\u200d\ufeff]/g, '').toLowerCase();
+}
+function searchMatches(text, query) {
+  const tokens = [...new Set(searchNormalize(query).split(/\s+/).filter(Boolean))].slice(0, 8);
+  if (!tokens.length) return true;
+  const hay = searchNormalize(text);
+  return tokens.every((t) => hay.includes(t));
+}
+function wordCount(text) {
+  const t = String(text == null ? '' : text).trim();
+  return t ? t.split(/\s+/).length : 0;
+}
+function vaultSortItems(items, mode) {
+  const by = {
+    newest: (a, b) => (b.at || 0) - (a.at || 0),
+    oldest: (a, b) => (a.at || 0) - (b.at || 0),
+    title: (a, b) => String(a.title || '').localeCompare(String(b.title || '')),
+    largest: (a, b) => String(b.brief || '').length - String(a.brief || '').length,
+  };
+  const cmp = by[mode] || by.newest;
+  return [...items].sort((a, b) =>
+    ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || cmp(a, b));
+}
+function librarySortItems(items, mode) {
+  const by = {
+    used: (a, b) => ((b.lastUsedAt || 0) - (a.lastUsedAt || 0)) ||
+      ((b.createdAt || 0) - (a.createdAt || 0)),
+    copied: (a, b) => ((b.useCount || 0) - (a.useCount || 0)) ||
+      ((b.lastUsedAt || 0) - (a.lastUsedAt || 0)),
+    newest: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
+    title: (a, b) => String(a.title || '').localeCompare(String(b.title || '')),
+  };
+  const cmp = by[mode] || by.used;
+  return [...items].sort((a, b) =>
+    ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) ||
+    ((b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) || cmp(a, b));
+}
 
 const STARTER_PROMPTS = [
   { kind: 'prompt', title: 'Explain like I am learning', category: 'Study', tags: ['study'],
@@ -1586,6 +1687,40 @@ function buildExtraUi() {
   saveNewBtn.dataset.i18n = 'saveAsNewBrief';
   $('vSave').after(saveNewBtn);
 
+  // Vault: search + sort for saved briefs (pinned briefs stay on top).
+  const vaultTools = el('div', 'row extra-row vault-tools');
+  const vSearch = el('input');
+  vSearch.id = 'vSearch';
+  vSearch.type = 'search';
+  vSearch.placeholder = 'Search title or brief text… (multiple words all must match)';
+  vSearch.setAttribute('aria-label', 'Search saved vault briefs');
+  vSearch.autocomplete = 'off';
+  let vSearchTimer = null;
+  vSearch.addEventListener('input', () => {
+    clearTimeout(vSearchTimer);
+    vSearchTimer = setTimeout(renderVault, 90);
+  });
+  const vSortLabel = i18nNode(el('label', 'inline-label'), 'sortVault');
+  vSortLabel.htmlFor = 'vSort';
+  const vSort = el('select', 'inline-select');
+  vSort.id = 'vSort';
+  vSort.setAttribute('aria-label', 'Sort saved briefs');
+  [['newest', 'Newest first'], ['oldest', 'Oldest first'],
+    ['title', 'Title A–Z'], ['largest', 'Largest first']]
+    .forEach(([value, label]) => {
+      const option = el('option', '', label);
+      option.value = value;
+      vSort.appendChild(option);
+    });
+  vSort.value = settings.vaultSort || 'newest';
+  vSort.addEventListener('change', async () => {
+    await updateSettings({ vaultSort: vSort.value });
+    renderVault();
+  });
+  vaultTools.append(vSearch, vSortLabel, vSort);
+  const vaultPinNote = el('p', 'note', '★ Pin a brief to keep it on top in every sort.');
+  $('vList').before(vaultTools, vaultPinNote);
+
   buildPromptsView();
   buildHomeExtras();
   buildGlobalSearchDialog();
@@ -1617,6 +1752,34 @@ function buildPromptsView() {
   search.placeholder = 'Search prompts, snippets, categories or tags';
   search.setAttribute('aria-label', 'Search prompts and snippets');
   search.autocomplete = 'off';
+  const libTools = el('div', 'row extra-row');
+  const libSortLabel = i18nNode(el('label', 'inline-label'), 'sortLibrary');
+  libSortLabel.htmlFor = 'libSort';
+  const libSort = el('select', 'inline-select');
+  libSort.id = 'libSort';
+  libSort.setAttribute('aria-label', 'Sort prompt and snippet library');
+  [['used', 'Recently used'], ['copied', 'Most copied'],
+    ['newest', 'Newest first'], ['title', 'Title A–Z']]
+    .forEach(([value, label]) => {
+      const option = el('option', '', label);
+      option.value = value;
+      libSort.appendChild(option);
+    });
+  libSort.value = settings.librarySort || 'used';
+  libSort.addEventListener('change', async () => {
+    await updateSettings({ librarySort: libSort.value });
+    renderPrompts();
+  });
+  const libFavOnly = makeButton(t('favoritesOnly'), '', async () => {
+    await updateSettings({ libraryFavOnly: !settings.libraryFavOnly });
+    renderPrompts();
+  });
+  libFavOnly.id = 'libFavOnly';
+  libFavOnly.dataset.i18n = 'favoritesOnly';
+  libFavOnly.setAttribute('aria-pressed', String(Boolean(settings.libraryFavOnly)));
+  libTools.append(libSortLabel, libSort, libFavOnly,
+    el('span', 'note', '★ favorites stay on top; remembered variable values ' +
+      'stay on this device (never secret-looking ones).'));
   const chips = el('div', 'chips');
   chips.id = 'promptKindChips';
   chips.setAttribute('role', 'group');
@@ -1663,6 +1826,11 @@ function buildPromptsView() {
   pinned.type = 'checkbox';
   pinned.id = 'promptPinned';
   pinnedLabel.append(pinned, document.createTextNode(' Pin to top'));
+  const favoriteLabel = el('label', 'check');
+  const favorite = el('input');
+  favorite.type = 'checkbox';
+  favorite.id = 'promptFavorite';
+  favoriteLabel.append(favorite, document.createTextNode(' ★ Favorite (stays on top)'));
   const formRow = el('div', 'row');
   const saveBtn = makeButton('Save prompt', 'primary', () => savePromptFromForm());
   saveBtn.id = 'promptSave';
@@ -1697,8 +1865,8 @@ function buildPromptsView() {
   listTitle.dataset.i18n = 'savedPrompts';
   const list = el('div');
   list.id = 'promptList';
-  section.append(search, chips, formTitle, kindLabel, kind, titleLabel, title,
-    catLabel, category, tagsLabel, tags, bodyLabel, body, pinnedLabel, formRow,
+  section.append(search, chips, libTools, formTitle, kindLabel, kind, titleLabel, title,
+    catLabel, category, tagsLabel, tags, bodyLabel, body, pinnedLabel, favoriteLabel, formRow,
     toolsRow, packStatus, listTitle, list);
   view.appendChild(section);
   document.body.insertBefore(view, $('profilePlaceholder'));
@@ -1717,6 +1885,39 @@ function buildHomeExtras() {
 
   // Health + stats go right after the profile grid, before Appearance.
   const appearance = $('settingsTitle').closest('section');
+
+  // Getting-started checklist (resumable; auto-detects progress).
+  const checklist = el('section');
+  checklist.id = 'checklistSection';
+  checklist.hidden = true;
+  const checklistTitle = i18nNode(el('h2'), 'gettingStarted');
+  checklistTitle.id = 'checklistTitle';
+  checklist.setAttribute('aria-labelledby', 'checklistTitle');
+  const checklistNote = el('p', 'note');
+  checklistNote.id = 'checklistNote';
+  const checklistBar = el('div', 'check-progress');
+  checklistBar.id = 'checklistBar';
+  checklistBar.setAttribute('role', 'progressbar');
+  checklistBar.setAttribute('aria-label', 'Getting started progress');
+  checklistBar.setAttribute('aria-valuemin', '0');
+  checklistBar.setAttribute('aria-valuemax', '100');
+  checklistBar.setAttribute('aria-valuenow', '0');
+  checklistBar.appendChild(el('span'));
+  const checklistSteps = el('div');
+  checklistSteps.id = 'checklistSteps';
+  const checklistRow = el('div', 'row');
+  const checklistDismiss = makeButton(t('hideChecklist'), '', async () => {
+    await updateSettings({ checklistDismissed: true });
+    extraHomeSignature = '';
+    renderExtraHome();
+    announce('Checklist hidden — replay the welcome tour to bring it back');
+  });
+  checklistDismiss.id = 'checklistDismiss';
+  checklistDismiss.dataset.i18n = 'hideChecklist';
+  checklistRow.appendChild(checklistDismiss);
+  checklist.append(checklistTitle, checklistNote, checklistBar,
+    checklistSteps, checklistRow);
+  home.insertBefore(checklist, appearance);
 
   const health = el('section');
   health.id = 'healthSection';
@@ -1751,7 +1952,18 @@ function buildHomeExtras() {
     announce('Local stats reset');
   });
   resetBtn.dataset.i18n = 'resetStats';
-  statsRow.appendChild(resetBtn);
+  const csvBtn = makeButton(t('exportStatsCsv'), '', async () => {
+    if (!statsCache || !statsCache.totalOpens) {
+      alert('No daily counts yet — open a profile first.');
+      return;
+    }
+    const csv = await api.statsCsv();
+    downloadText('multi-ai-switcher-stats.csv', csv, 'text/csv;charset=utf-8');
+    announce('Stats CSV downloaded (dates and counts only)');
+  });
+  csvBtn.id = 'statCsv';
+  csvBtn.dataset.i18n = 'exportStatsCsv';
+  statsRow.append(csvBtn, resetBtn);
   stats.append(statsBody, statsRow);
   home.insertBefore(stats, appearance);
 
@@ -2252,7 +2464,9 @@ function buildGlobalSearchDialog() {
   dialogEl.setAttribute('aria-labelledby', 'globalSearchTitle');
   const title = i18nNode(el('h2'), 'globalSearch');
   title.id = 'globalSearchTitle';
-  const note = el('p', 'note', 'Searches profiles, Context Vault briefs, prompts and snippets — on this device only.');
+  const note = el('p', 'note',
+    'Searches profiles, Context Vault briefs, prompts and snippets — on this device only. ' +
+    'Multiple words all must match; best matches first. ↑ ↓ move, Enter opens.');
   const input = el('input');
   input.id = 'globalSearchInput';
   input.type = 'search';
@@ -2260,6 +2474,8 @@ function buildGlobalSearchDialog() {
   input.setAttribute('aria-label', 'Search profiles, vault, prompts and snippets');
   input.setAttribute('aria-controls', 'globalSearchResults');
   input.autocomplete = 'off';
+  const recent = el('div');
+  recent.id = 'recentSearches';
   const results = el('div');
   results.id = 'globalSearchResults';
   results.setAttribute('role', 'group');
@@ -2268,7 +2484,7 @@ function buildGlobalSearchDialog() {
   const closeBtn = makeButton(t('close'), '', () => closeGlobalSearch());
   closeBtn.dataset.i18n = 'close';
   row.appendChild(closeBtn);
-  dialogEl.append(title, note, input, results, row);
+  dialogEl.append(title, note, input, recent, results, row);
   document.body.appendChild(dialogEl);
 
   let timer = null;
@@ -2329,6 +2545,14 @@ function syncExtraSettingsUi() {
   if (trayBtn) trayBtn.setAttribute('aria-pressed', String(Boolean(settings.minimizeToTray)));
   const launchBtn = $('launchUpdateBtn');
   if (launchBtn) launchBtn.setAttribute('aria-pressed', String(settings.checkUpdatesOnLaunch !== false));
+  const vSort = $('vSort');
+  if (vSort) vSort.value = settings.vaultSort || 'newest';
+  const libSort = $('libSort');
+  if (libSort) libSort.value = settings.librarySort || 'used';
+  const libFavOnly = $('libFavOnly');
+  if (libFavOnly) {
+    libFavOnly.setAttribute('aria-pressed', String(Boolean(settings.libraryFavOnly)));
+  }
   const languageSelect = $('languageSelect');
   if (languageSelect) languageSelect.value = settings.language === 'bn' ? 'bn' : 'en';
   const autoLaunchBtn = $('autoLaunchBtn');
@@ -2364,6 +2588,71 @@ function syncExtraSettingsUi() {
 // Home extras rendering (health, stats, update banner)
 // ---------------------------------------------------------------------------
 
+async function refreshChecklist() {
+  try {
+    checklistCache = await api.getChecklist();
+  } catch { /* checklist is advisory */ }
+  extraHomeSignature = '';
+  renderExtraHome();
+}
+
+async function reshowChecklist() {
+  if (!settings.checklistDismissed) return;
+  await updateSettings({ checklistDismissed: false });
+  await refreshChecklist();
+}
+
+const CHECKLIST_UI = {
+  profile: { label: 'Add or rename a profile for an account you own', go: 'Profiles',
+    action: () => openDialog(null) },
+  open: { label: 'Open a profile — log in on the official site only', go: 'Profiles',
+    action: () => setDrawer(true, true) },
+  vault: { label: 'Save a Context Vault brief to carry context between accounts',
+    go: 'Vault', action: () => showVault() },
+  prompt: { label: 'Save or copy a reusable prompt from the library', go: 'Library',
+    action: () => showPrompts() },
+  search: { label: 'Try global search (Ctrl+Shift+K) across everything', go: 'Search',
+    action: () => openGlobalSearch() },
+  backup: { label: 'Export a backup JSON (never contains passwords)',
+    go: 'Backup',
+    action: () => {
+      const elx = $('backupTitle');
+      if (elx) elx.scrollIntoView({ block: 'start' });
+    } },
+};
+
+function renderChecklist() {
+  const box = $('checklistSection');
+  if (!box || !checklistCache) return;
+  const { flags, progress } = checklistCache;
+  if (settings.checklistDismissed || checklistCache.dismissed || progress.complete) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  $('checklistNote').textContent =
+    `${progress.done} of ${progress.total} done — pick up where you left off, ` +
+    'on this device only.';
+  const bar = $('checklistBar');
+  bar.setAttribute('aria-valuenow', String(progress.pct));
+  bar.firstChild.style.width = `${progress.pct}%`;
+  const wrap = $('checklistSteps');
+  wrap.innerHTML = '';
+  for (const key of checklistCache.steps) {
+    const ui = CHECKLIST_UI[key];
+    if (!ui) continue;
+    const done = flags[key] === true;
+    const row = el('div', 'check-step' + (done ? ' done' : ''));
+    row.append(
+      el('span', 'check-box', done ? '✓' : ''),
+      el('span', '', ui.label + (done ? ' — done' : '')));
+    if (!done) {
+      row.appendChild(makeButton(`${ui.go} →`, 'small', () => ui.action(), ui.label));
+    }
+    wrap.appendChild(row);
+  }
+}
+
 async function refreshHealth() {
   try {
     healthList = await api.profileHealth();
@@ -2398,13 +2687,14 @@ function renderExtraHome() {
   const signature = JSON.stringify([
     settings.language, settings.dismissedUpdateVersion, settings.lastUpdateCheckAt,
     profiles.map((p) => [p.id, p.name, p.service]),
-    healthList, statsCache,
+    healthList, statsCache, checklistCache, settings.checklistDismissed,
     appInfoCache && appInfoCache.version,
     updateResultCache,
   ]);
   if (signature === extraHomeSignature) return;
   extraHomeSignature = signature;
 
+  renderChecklist();
   const healthBody = $('healthBody');
   if (healthBody) {
     healthBody.innerHTML = '';
@@ -2452,7 +2742,11 @@ function renderExtraHome() {
       card(statsCache.opensToday || 0, t('statOpensToday')),
       card(statsCache.totalOpens, t('statOpensTotal')),
       card(statsCache.opensLast7Days, t('statOpens7')),
+      card(statsCache.opensPrev7Days || 0, t('statPrev7')),
       card(statsCache.opensLast30Days, t('statOpens30')),
+      card(statsCache.bestDay ? statsCache.bestDay.opens : 0, t('statBestDay')),
+      card(statsCache.avgOpensPerActiveDay || 0, t('statAvgDay')),
+      card(`${statsCache.switchRate || 0}%`, t('statSwitchRate')),
       card(statsCache.profileCount, t('statProfiles')),
       card(statsCache.favoriteCount || 0, t('statFavorites')),
       card(statsCache.vaultCount, t('statVault')),
@@ -2463,6 +2757,15 @@ function renderExtraHome() {
     );
     statsBody.appendChild(gridEl);
     const bits = [];
+    if (statsCache.totalOpens) {
+      const delta = statsCache.opensDeltaPct || 0;
+      bits.push(`Last 7 days: ${statsCache.opensLast7Days} opens ` +
+        `(${delta >= 0 ? '+' : ''}${delta}% vs the 7 days before) · ` +
+        `${statsCache.switchRate || 0}% of opens were switches` +
+        (statsCache.bestDay && statsCache.bestDay.key
+          ? ` · best day ${statsCache.bestDay.key} (${statsCache.bestDay.opens} opens)`
+          : '') + '. Counts only, on this device.');
+    }
     if (statsCache.currentStreak > 0) {
       bits.push(statsCache.activeToday
         ? `🔥 ${statsCache.currentStreak}-day streak — active today`
@@ -2557,6 +2860,7 @@ function clearPromptForm() {
   $('promptTags').value = '';
   $('promptBody').value = '';
   $('promptPinned').checked = false;
+  if ($('promptFavorite')) $('promptFavorite').checked = false;
 }
 
 async function savePromptFromForm() {
@@ -2575,6 +2879,7 @@ async function savePromptFromForm() {
       tags: $('promptTags').value.split(',').map((t) => t.trim()).filter(Boolean),
       body,
       pinned: $('promptPinned').checked,
+      favorite: $('promptFavorite') ? $('promptFavorite').checked : false,
     });
   } catch (err) {
     alert(`Could not save: ${err.message || err}`);
@@ -2584,6 +2889,7 @@ async function savePromptFromForm() {
   renderPrompts();
   renderMacros();
   refreshStats();
+  refreshChecklist();
   announce('Prompt saved');
 }
 
@@ -2612,6 +2918,9 @@ function fillPromptVariables(body) {
     const fillTitle = el('h2', '', 'Fill in the blanks');
     fillTitle.id = 'fillVarsTitle';
     dialogEl.appendChild(fillTitle);
+    dialogEl.appendChild(el('p', 'note',
+      'Last-used values are remembered on this device only — ' +
+      'secret-looking values are never stored.'));
     const inputs = names.map((name, i) => {
       const label = el('label', '', name);
       label.htmlFor = `fillVar-${i}`;
@@ -2619,6 +2928,7 @@ function fillPromptVariables(body) {
       input.id = `fillVar-${i}`;
       input.placeholder = name;
       input.autocomplete = 'off';
+      input.value = (settings.promptVarMemory || {})[name] || '';
       dialogEl.append(label, input);
       return { name, input };
     });
@@ -2634,6 +2944,15 @@ function fillPromptVariables(body) {
     };
     row.append(
       makeButton('Copy filled prompt', 'primary', () => {
+        const answers = {};
+        for (const { name, input } of inputs) {
+          if (input.value) answers[name] = input.value.slice(0, 200);
+        }
+        if (Object.keys(answers).length) {
+          updateSettings({
+            promptVarMemory: { ...(settings.promptVarMemory || {}), ...answers },
+          }).catch(() => { /* remembering is best-effort */ });
+        }
         let filled = String(body);
         for (const { name, input } of inputs) {
           const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -2659,6 +2978,7 @@ async function usePrompt(item) {
   promptItems = await api.promptUse(item.id, filled);
   renderPrompts();
   refreshStats();
+  refreshChecklist();
   announce(`Copied “${item.title}” — paste it into any profile`);
   alert('Copied. Open a profile and paste it as your message.');
 }
@@ -2670,13 +2990,13 @@ function renderPrompts() {
     [['all', 'All'], ['prompt', 'Prompts'], ['snippet', 'Snippets']],
     promptKindFilter,
     (value) => { promptKindFilter = value; renderPrompts(); });
-  const q = ($('promptSearch').value || '').trim().toLowerCase();
-  const items = promptItems
+  const q = ($('promptSearch').value || '').trim();
+  const items = librarySortItems(promptItems
     .filter((item) => promptKindFilter === 'all' || item.kind === promptKindFilter)
-    .filter((item) => !q || [item.title, item.category, item.body, ...(item.tags || [])]
-      .join(' ').toLowerCase().includes(q))
-    .slice()
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || (b.useCount || 0) - (a.useCount || 0));
+    .filter((item) => !settings.libraryFavOnly || item.favorite)
+    .filter((item) => searchMatches(
+      [item.title, item.category, item.body, ...(item.tags || [])].join(' '), q)),
+  settings.librarySort || 'used');
   list.innerHTML = '';
   if (!items.length) {
     list.appendChild(el('p', 'note',
@@ -2686,11 +3006,15 @@ function renderPrompts() {
   }
   items.forEach((item) => {
     const card = el('div', 'card vault-item prompt-item');
-    const title = el('h3', '', `${item.pinned ? '📌 ' : ''}${item.title}`);
+    const title = el('h3', '',
+      `${item.favorite ? '★ ' : ''}${item.pinned ? '📌 ' : ''}${item.title}`);
     const meta = el('div', 'svc',
       [item.kind === 'snippet' ? 'Snippet' : 'Prompt', item.category,
         ...(item.tags || []).map((t) => `#${t}`),
-        item.useCount ? `used ${item.useCount}×` : ''].filter(Boolean).join(' · '));
+        item.useCount ? `copied ${item.useCount}×` : '',
+        item.lastUsedAt
+          ? `last used ${new Date(item.lastUsedAt).toLocaleDateString()}` : '',
+      ].filter(Boolean).join(' · '));
     const preview = el('p', 'note prompt-preview',
       item.body.length > 220 ? `${item.body.slice(0, 220)}…` : item.body);
     const row = el('div', 'row');
@@ -2700,6 +3024,18 @@ function renderPrompts() {
         promptItems = await api.promptSave({ ...item, pinned: !item.pinned });
         renderPrompts();
       }),
+      (() => {
+        const favBtn = makeButton(
+          item.favorite ? '★ Favorite' : '☆ Favorite', 'small', async () => {
+            promptItems = await api.promptSave({ ...item, favorite: !item.favorite });
+            renderPrompts();
+            announce(item.favorite
+              ? `Removed “${item.title}” from favorites`
+              : `★ “${item.title}” pinned on top`);
+          }, `${item.favorite ? 'Remove favorite' : 'Mark favorite'} ${item.title}`);
+        favBtn.setAttribute('aria-pressed', String(Boolean(item.favorite)));
+        return favBtn;
+      })(),
       makeButton('Edit', 'small', () => {
         editingPromptId = item.id;
         $('promptFormTitle').textContent = `Edit “${item.title}”`;
@@ -2710,13 +3046,14 @@ function renderPrompts() {
         $('promptTags').value = (item.tags || []).join(', ');
         $('promptBody').value = item.body;
         $('promptPinned').checked = Boolean(item.pinned);
+        if ($('promptFavorite')) $('promptFavorite').checked = Boolean(item.favorite);
         $('promptTitle').focus();
         $('promptFormTitle').scrollIntoView({ block: 'start' });
       }),
       makeButton('Duplicate', 'small', async () => {
         promptItems = await api.promptSave({
           kind: item.kind, title: `${item.title} (copy)`, category: item.category,
-          tags: item.tags, body: item.body, pinned: false,
+          tags: item.tags, body: item.body, pinned: false, favorite: false,
         });
         renderPrompts();
         refreshStats();
@@ -2911,7 +3248,10 @@ async function openGlobalSearch() {
   input.focus();
   input.select();
   if (input.value.trim()) runGlobalSearch(input.value);
-  else renderGlobalSearchResults('Type to search profiles, vault briefs, prompts and snippets.');
+  else {
+    renderRecentSearches();
+    renderGlobalSearchResults('Type to search profiles, vault briefs, prompts and snippets.');
+  }
 }
 
 async function closeGlobalSearch() {
@@ -2921,13 +3261,44 @@ async function closeGlobalSearch() {
   if (lastFocus && lastFocus.focus && mode !== 'profile') lastFocus.focus();
 }
 
+function renderRecentSearches() {
+  const box = $('recentSearches');
+  if (!box) return;
+  box.innerHTML = '';
+  const recent = settings.recentSearches || [];
+  if (!recent.length) return;
+  const row = el('div', 'recent-searches');
+  row.appendChild(el('span', 'note', `${t('recentSearches')}:`));
+  recent.forEach((query) => {
+    const chip = makeButton(query, 'chip small', () => {
+      const input = $('globalSearchInput');
+      input.value = query;
+      runGlobalSearch(query);
+      input.focus();
+    }, `Search again for ${query}`);
+    row.appendChild(chip);
+  });
+  row.appendChild(makeButton(t('clearHistory'), 'small', async () => {
+    settings.recentSearches = await api.clearRecentSearches();
+    renderRecentSearches();
+    announce('Recent search history cleared');
+  }, 'Clear recent search history on this device'));
+  box.appendChild(row);
+}
+
 async function runGlobalSearch(query) {
   if (!String(query || '').trim()) {
     globalSearchResults = [];
+    renderRecentSearches();
     renderGlobalSearchResults('Type to search profiles, vault briefs, prompts and snippets.');
     return;
   }
+  const recentBox = $('recentSearches');
+  if (recentBox) recentBox.innerHTML = '';
   const result = await api.globalSearch(query);
+  if (Array.isArray(result.recentSearches)) {
+    settings.recentSearches = result.recentSearches;
+  }
   globalSearchResults = result.results || [];
   globalSearchIndex = globalSearchResults.length ? 0 : -1;
   renderGlobalSearchResults(globalSearchResults.length ? '' : 'No matches on this device.');
@@ -2970,12 +3341,20 @@ function moveGlobalSearchSelection(direction) {
 }
 
 async function activateGlobalSearchResult(result) {
+  const query = ($('globalSearchInput').value || '').trim();
+  if (query) {
+    try {
+      settings.recentSearches = await api.rememberSearch(query);
+    } catch { /* remembering is best-effort; main refuses secret-shaped */ }
+    refreshChecklist();
+  }
   await closeGlobalSearch();
   if (result.type === 'profile') {
     await openProfile(result.id);
   } else if (result.type === 'vault') {
     await showVault();
-    const item = vaultItems[result.index];
+    const item = vaultItems.find((x) => x.id === result.id) ||
+      vaultItems[result.index];
     if (item) {
       $('vBrief').value = item.brief;
       $('vFrom').value = item.from || '';

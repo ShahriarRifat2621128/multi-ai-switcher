@@ -14,6 +14,7 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -51,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     // All | favorites | pinned | group:<name> | tag:<name>
     private var activeFilter: String = "All"
     private var pendingImportJson: String? = null
+    private var searchInput: EditText? = null
     // Refreshes the open prompt-library list after a pack import returns.
     private var pendingPromptRebuild: (() -> Unit)? = null
 
@@ -200,7 +202,13 @@ class MainActivity : AppCompatActivity() {
                     "• Swipe from the left edge to open the switcher. " +
                     "Long-press the app icon for shortcuts, or add the " +
                     "widget. Prompt library keeps reusable snippets; " +
-                    "search covers profiles, prompts and vault.",
+                    "search covers profiles, prompts and vault (every " +
+                    "word must match, best first).\n" +
+                    "• The Getting started checklist on home tracks " +
+                    "your first steps and can be hidden. Inside a " +
+                    "profile, file uploads use the system picker and " +
+                    "mic/camera are asked for only when the official " +
+                    "site requests them.",
             "Safe by design" to
                 "• No account passwords in this app, ever. You log in only on " +
                     "the official site inside each profile.\n" +
@@ -258,6 +266,11 @@ class MainActivity : AppCompatActivity() {
             matteText()
             text = "  Multi AI Switcher"
             textSize = fs(28f)
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            // Remaining width only: the title wraps as words and can
+            // never squeeze the ☰ button into a narrow column.
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             ViewCompat.setAccessibilityHeading(this, true)
         })
         listLayout.addView(header)
@@ -313,8 +326,13 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        // Wave3 getting-started checklist: resumable, auto-detects
+        // progress, hideable (Settings -> Replay welcome guide brings
+        // it back). No step ever asks for a password.
+        renderChecklistCard()
+
         // Search filters only the rows below, so typing keeps focus here.
-        listLayout.addView(EditText(this).apply {
+        val searchField = EditText(this).apply {
             hint = getString(R.string.search_hint)
             contentDescription = getString(R.string.search_desc)
             setTextColor(MatteTheme.INK)
@@ -340,7 +358,24 @@ class MainActivity : AppCompatActivity() {
                     if (::rowsLayout.isInitialized) renderRows()
                 }
             })
-        })
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH &&
+                    searchQuery.isNotBlank()
+                ) {
+                    // A deliberate search counts for the checklist and
+                    // recent searches (secret-looking ones never stored).
+                    ProfileStore.rememberRecentSearch(
+                        this@MainActivity, searchQuery
+                    )
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        searchInput = searchField
+        listLayout.addView(searchField)
 
         // Favorite/group/tag filter chips (only when any exist, or
         // the favorites filter is active so it can be cleared).
@@ -405,6 +440,7 @@ class MainActivity : AppCompatActivity() {
                     R.string.sort_desc_mine
                 }
             )
+            matteFullWidth()
             setOnClickListener {
                 ProfileStore.setRecentFirst(this@MainActivity, !recentFirst)
                 render()
@@ -424,6 +460,7 @@ class MainActivity : AppCompatActivity() {
             matteButton()
             text = getString(R.string.add_profile)
             contentDescription = getString(R.string.add_profile_desc)
+            matteFullWidth(dp(8))
             setOnClickListener { addProfileDialog() }
         })
         listLayout.addView(Button(this).apply {
@@ -431,6 +468,7 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.context_vault)
             textSize = fs(15f)
             contentDescription = getString(R.string.context_vault_desc)
+            matteFullWidth(dp(8))
             setOnClickListener { showContextVault() }
         })
         listLayout.addView(Button(this).apply {
@@ -438,6 +476,7 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.prompt_library)
             textSize = fs(15f)
             contentDescription = getString(R.string.prompt_library_desc)
+            matteFullWidth(dp(8))
             setOnClickListener { showPromptLibrary() }
         })
         listLayout.addView(Button(this).apply {
@@ -445,14 +484,133 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.stats_health)
             textSize = fs(15f)
             contentDescription = getString(R.string.stats_health_desc)
+            matteFullWidth(dp(8))
             setOnClickListener { showStats() }
         })
         listLayout.addView(Button(this).apply {
             matteButton()
             text = getString(R.string.pin_settings)
             contentDescription = getString(R.string.pin_settings_desc)
+            matteFullWidth(dp(8))
             setOnClickListener { showSettings() }
         })
+    }
+
+    /** Getting-started checklist card (hidden when done/dismissed). */
+    private fun renderChecklistCard() {
+        if (ProfileStore.checklistDismissed(this)) return
+        val flags = ProfileStore.checklistFlags(this)
+        val progress = Wave3.onboardingProgress(flags)
+        if (progress.complete) return
+        val labels = mapOf(
+            "profile" to "Add or rename a profile for an account you own",
+            "open" to "Open a profile — log in on the official site only",
+            "vault" to "Save a Context Vault brief to carry context " +
+                "between accounts",
+            "prompt" to "Save or copy a reusable prompt from the library",
+            "search" to "Try search across profiles, prompts and vault",
+            "backup" to "Export a backup JSON (never contains " +
+                "passwords or PIN)"
+        )
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(MatteTheme.CARD)
+            setPadding(28, 20, 28, 20)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(16) }
+        }
+        card.addView(TextView(this).apply {
+            matteText()
+            text = "Getting started — ${progress.done} of " +
+                "${progress.total} done"
+            textSize = fs(17f)
+            contentDescription = "Getting started checklist, " +
+                "${progress.done} of ${progress.total} done, " +
+                "${progress.pct} percent. Pick up where you left off, " +
+                "on this device only."
+            ViewCompat.setAccessibilityHeading(this, true)
+        })
+        card.addView(ProgressBar(
+            this, null, android.R.attr.progressBarStyleHorizontal
+        ).apply {
+            max = 100
+            setProgress(progress.pct)
+            contentDescription = "Getting started progress " +
+                "${progress.pct} percent"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(6)
+            ).apply { topMargin = dp(10); bottomMargin = dp(6) }
+        })
+        Wave3.checklistSteps.forEach { step ->
+            val done = flags[step] == true
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(48)
+            }
+            row.addView(TextView(this).apply {
+                matteText(muted = done)
+                text = (if (done) "✓ " else "○ ") + labels[step] +
+                    if (done) " — done" else ""
+                textSize = fs(15f)
+                contentDescription = labels[step] +
+                    if (done) ", done" else ", not done yet"
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            if (!done) {
+                row.addView(Button(this).apply {
+                    matteButton()
+                    text = "Go →"
+                    isSingleLine = true
+                    contentDescription = labels[step]
+                    minHeight = dp(48)
+                    setOnClickListener {
+                        when (step) {
+                            "profile" -> addProfileDialog()
+                            "vault" -> showContextVault()
+                            "prompt" -> showPromptLibrary()
+                            "search" -> {
+                                searchInput?.requestFocus()
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Type a few words — every word must " +
+                                        "match, best matches first",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                            "backup" -> showSettings()
+                            else -> Toast.makeText(
+                                this@MainActivity,
+                                "Tap Open on a profile below — you log " +
+                                    "in only on the official site",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    }
+                })
+            }
+            card.addView(row)
+        }
+        card.addView(Button(this).apply {
+            matteButton()
+            text = "Hide checklist"
+            contentDescription = "Hide the getting started checklist. " +
+                "Bring it back from Settings, Replay welcome guide."
+            matteFullWidth(dp(8))
+            setOnClickListener {
+                ProfileStore.setChecklistDismissed(this@MainActivity, true)
+                Toast.makeText(
+                    this@MainActivity,
+                    "Checklist hidden — bring it back from Settings " +
+                        "→ Replay welcome guide",
+                    Toast.LENGTH_LONG
+                ).show()
+                render()
+            }
+        })
+        listLayout.addView(card)
     }
 
     private fun renderRows() {
@@ -464,16 +622,76 @@ class MainActivity : AppCompatActivity() {
         val activeSlot = ProfileStore.activeSlot(this)
         val compact = ProfileStore.compactMode(this)
 
+        // Recent searches (local only) when the search box is empty.
+        if (searchQuery.isBlank()) {
+            val recent = ProfileStore.recentSearches(this)
+            if (recent.isNotEmpty()) {
+                rowsLayout.addView(TextView(this).apply {
+                    matteText(muted = true)
+                    text = "RECENT SEARCHES"
+                    textSize = fs(13f)
+                    setPadding(8, 8, 8, 8)
+                    ViewCompat.setAccessibilityHeading(this, true)
+                })
+                recent.forEach { query ->
+                    rowsLayout.addView(Button(this).apply {
+                        matteButton()
+                        text = "↺ $query"
+                        textSize = fs(15f)
+                        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                        contentDescription = "Search again for $query"
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                        setOnClickListener {
+                            searchQuery = query
+                            render()
+                        }
+                    })
+                }
+                rowsLayout.addView(Button(this).apply {
+                    matteButton()
+                    text = "Clear history"
+                    textSize = fs(14f)
+                    contentDescription =
+                        "Clear recent search history on this device"
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(8) }
+                    setOnClickListener {
+                        ProfileStore.clearRecentSearches(this@MainActivity)
+                        renderRows()
+                    }
+                })
+            }
+        }
+
         // Global search: prompt-library + vault matches above profiles.
+        // Ranked multi-word (Wave3): every word must match.
         if (searchQuery.isNotBlank()) {
             val promptMatches = PromptStore.search(
                 PromptStore.load(this), searchQuery
             ).take(5)
-            val vaultMatches = ProfileStore.vaultNote(this)
-                .contains(searchQuery.trim(), ignoreCase = true) ||
-                ProfileStore.vaultBrief(this)
-                    .contains(searchQuery.trim(), ignoreCase = true)
-            if (promptMatches.isNotEmpty() || vaultMatches) {
+            val vaultMatches = Wave3.searchMatches(
+                ProfileStore.vaultNote(this) + " " +
+                    ProfileStore.vaultBrief(this),
+                searchQuery
+            )
+            val briefMatches = ProfileStore.savedBriefs(this)
+                .map {
+                    it to Wave3.searchScore(
+                        it.title, emptyList(), it.brief, searchQuery
+                    )
+                }
+                .filter { it.second >= 0 }
+                .sortedByDescending { it.second }
+                .map { it.first }
+                .take(5)
+            if (promptMatches.isNotEmpty() || vaultMatches ||
+                briefMatches.isNotEmpty()
+            ) {
                 rowsLayout.addView(TextView(this).apply {
                     matteText(muted = true)
                     text = "PROMPTS & VAULT"
@@ -484,7 +702,12 @@ class MainActivity : AppCompatActivity() {
                 promptMatches.forEach { prompt ->
                     rowsLayout.addView(Button(this).apply {
                         matteButton()
-                        text = "⧉ ${prompt.title} — tap to copy prompt"
+                        text = "⧉ " +
+                            (if (prompt.favorite) "★ " else "") +
+                            "${prompt.title} — tap to copy prompt\n" +
+                            Wave3.searchSnippet(
+                                prompt.body, searchQuery, 55
+                            )
                         textSize = fs(15f)
                         gravity = Gravity.START or Gravity.CENTER_VERTICAL
                         contentDescription =
@@ -493,7 +716,12 @@ class MainActivity : AppCompatActivity() {
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { bottomMargin = dp(8) }
-                        setOnClickListener { copyPrompt(prompt) }
+                        setOnClickListener {
+                            ProfileStore.rememberRecentSearch(
+                                this@MainActivity, searchQuery
+                            )
+                            copyPrompt(prompt)
+                        }
                     })
                 }
                 if (vaultMatches) {
@@ -508,7 +736,37 @@ class MainActivity : AppCompatActivity() {
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { bottomMargin = dp(8) }
-                        setOnClickListener { showContextVault() }
+                        setOnClickListener {
+                            ProfileStore.rememberRecentSearch(
+                                this@MainActivity, searchQuery
+                            )
+                            showContextVault()
+                        }
+                    })
+                }
+                briefMatches.forEach { brief ->
+                    rowsLayout.addView(Button(this).apply {
+                        matteButton()
+                        text = "🗄 " +
+                            (if (brief.pinned) "★ " else "") +
+                            "${brief.title} — tap to open brief\n" +
+                            Wave3.searchSnippet(
+                                brief.brief, searchQuery, 55
+                            )
+                        textSize = fs(15f)
+                        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                        contentDescription =
+                            "Open saved vault brief ${brief.title}"
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                        setOnClickListener {
+                            ProfileStore.rememberRecentSearch(
+                                this@MainActivity, searchQuery
+                            )
+                            showContextVault(brief.brief)
+                        }
                     })
                 }
                 rowsLayout.addView(TextView(this).apply {
@@ -568,7 +826,7 @@ class MainActivity : AppCompatActivity() {
                 else -> ""
             }
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
                 setBackgroundColor(
                     if (p.slot == activeSlot) MatteTheme.ACTIVE_CARD else MatteTheme.CARD
@@ -594,10 +852,30 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = if (compact) 8 else 16 }
-                setOnClickListener { openProfile(p) }
+                setOnClickListener {
+                    openProfile(p, fromSearch = searchQuery.isNotBlank())
+                }
             }
-            row.addView(TextView(this).asAvatar(p, dp(if (compact) 42 else 52)))
-            row.addView(TextView(this).apply {
+            val topRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            val actionsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12) }
+            }
+            row.addView(topRow)
+            row.addView(actionsRow)
+            topRow.addView(TextView(this).asAvatar(p, dp(if (compact) 42 else 52)))
+            topRow.addView(TextView(this).apply {
                 matteText()
                 text = (if (p.slot == activeSlot) "● " else "") +
                     (if (p.favorite) "★ " else "") +
@@ -611,14 +889,21 @@ class MainActivity : AppCompatActivity() {
                     }) +
                     "\n" + healthMark + health
                 textSize = fs(16f)
+                setSingleLine(false)
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxLines = 6
                 setPadding(24, 0, 12, 0)
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
-            row.addView(Button(this).apply {
+            actionsRow.addView(Button(this).apply {
                 matteButton()
+                minimumWidth = 0
+                minWidth = 0
+                setPadding(dp(8), 0, dp(8), 0)
+                layoutParams = LinearLayout.LayoutParams(dp(56), dp(48))
                 text = if (p.favorite) "★" else "☆"
+                isSingleLine = true
                 textSize = fs(20f)
-                minWidth = dp(48)
                 minHeight = dp(48)
                 contentDescription = getString(
                     if (p.favorite) {
@@ -643,18 +928,32 @@ class MainActivity : AppCompatActivity() {
                     render()
                 }
             })
-            row.addView(Button(this).apply {
+            actionsRow.addView(Button(this).apply {
                 matteButton(primary = true, accent = accent())
+                minimumWidth = 0
+                minWidth = 0
+                setPadding(dp(16), 0, dp(16), 0)
+                layoutParams = LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                    leftMargin = dp(8); rightMargin = dp(8)
+                }
                 text = getString(R.string.open_button)
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 minHeight = dp(48)
                 contentDescription =
                     getString(R.string.open_profile_desc, p.name)
-                setOnClickListener { openProfile(p) }
+                setOnClickListener {
+                    openProfile(p, fromSearch = searchQuery.isNotBlank())
+                }
             })
-            row.addView(Button(this).apply {
+            actionsRow.addView(Button(this).apply {
                 matteButton()
+                minimumWidth = 0
+                minWidth = 0
+                setPadding(dp(8), 0, dp(8), 0)
+                layoutParams = LinearLayout.LayoutParams(dp(56), dp(48))
                 text = "⋯"
-                minWidth = dp(48)
+                isSingleLine = true
                 minHeight = dp(48)
                 contentDescription =
                     getString(R.string.more_actions_desc, p.name)
@@ -667,7 +966,13 @@ class MainActivity : AppCompatActivity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun openProfile(p: ProfileStore.Profile) {
+    private fun openProfile(
+        p: ProfileStore.Profile,
+        fromSearch: Boolean = false
+    ) {
+        if (fromSearch && searchQuery.isNotBlank()) {
+            ProfileStore.rememberRecentSearch(this, searchQuery)
+        }
         ProfileStore.touchProfile(this, p.slot)
         startActivity(ProfileStore.openIntent(this, p))
     }
@@ -988,6 +1293,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
                 ProfileStore.saveProfiles(this, profiles)
+                ProfileStore.checklistFlag(this, "profile")
                 render()
             }
             .setNegativeButton("Cancel", null).show()
@@ -1053,13 +1359,14 @@ class MainActivity : AppCompatActivity() {
                         pinned = pinnedBox.isChecked
                     )
                 )
+                ProfileStore.checklistFlag(this, "profile")
                 render()
             }
             .setNegativeButton("Cancel", null).show()
     }
 
     /** Local-only, user-pasted context -> brief -> clipboard. No scraping. */
-    private fun showContextVault() {
+    private fun showContextVault(prefillBrief: String? = null) {
         val input = EditText(this).apply {
             hint = "Paste conversation text or a summary"
             contentDescription = "Paste conversation text or a summary"
@@ -1072,8 +1379,32 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Transfer brief"
             minLines = 6
             gravity = Gravity.TOP
-            setText(ProfileStore.vaultBrief(this@MainActivity))
+            setText(
+                prefillBrief ?: ProfileStore.vaultBrief(this@MainActivity)
+            )
         }
+        val briefMeta = TextView(this).apply {
+            textSize = fs(13f)
+            setPadding(0, 8, 0, 8)
+        }
+        fun refreshBriefMeta() {
+            val text = brief.text.toString()
+            briefMeta.text = "${Wave3.wordCount(text)} word(s) · " +
+                "${text.length} character(s)"
+            briefMeta.contentDescription = briefMeta.text
+        }
+        brief.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?, start: Int, count: Int, after: Int
+            ) {}
+            override fun onTextChanged(
+                s: CharSequence?, start: Int, before: Int, count: Int
+            ) {}
+            override fun afterTextChanged(s: Editable?) {
+                refreshBriefMeta()
+            }
+        })
+        refreshBriefMeta()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 0)
@@ -1106,6 +1437,7 @@ class MainActivity : AppCompatActivity() {
                 }
             })
             addView(brief)
+            addView(briefMeta)
             addView(Button(this@MainActivity).apply {
                 matteButton()
                 text = "Save vault locally"
@@ -1123,6 +1455,32 @@ class MainActivity : AppCompatActivity() {
             })
             addView(Button(this@MainActivity).apply {
                 matteButton()
+                text = "Save as titled brief"
+                contentDescription =
+                    "Save this brief in the saved briefs list on this device"
+                setOnClickListener {
+                    val text = brief.text.toString().trim()
+                    if (text.isEmpty()) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Make or paste a brief first",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        saveBriefTitleDialog(text)
+                    }
+                }
+            })
+            addView(Button(this@MainActivity).apply {
+                matteButton()
+                text = "Saved briefs " +
+                    "(${ProfileStore.savedBriefs(this@MainActivity).size})"
+                contentDescription =
+                    "Show saved vault briefs: pin, sort, duplicate, copy"
+                setOnClickListener { showSavedBriefs(brief) }
+            })
+            addView(Button(this@MainActivity).apply {
+                matteButton()
                 text = "Version history"
                 contentDescription =
                     "Show previous saved vault versions and restore one"
@@ -1132,14 +1490,15 @@ class MainActivity : AppCompatActivity() {
                 matteButton()
                 text = "Clear saved vault"
                 contentDescription =
-                    "Clear saved vault and its version history from this device"
+                    "Clear saved vault, its version history and saved " +
+                        "briefs from this device"
                 setOnClickListener {
                     ProfileStore.clearVault(this@MainActivity)
                     input.setText("")
                     brief.setText("")
                     Toast.makeText(
                         this@MainActivity,
-                        "Saved vault and history cleared",
+                        "Saved vault, history and saved briefs cleared",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -1167,6 +1526,273 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                 }
             }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    /** Title prompt for saving the current brief into the list. */
+    private fun saveBriefTitleDialog(briefText: String) {
+        val date = java.text.SimpleDateFormat(
+            "yyyy-MM-dd", java.util.Locale.US
+        ).format(java.util.Date())
+        val (label, titleInput) = labelledInput(
+            "Brief title", "e.g. Study handover",
+            "Brief — $date", "Saved brief title"
+        )
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 0)
+            addView(label)
+            addView(titleInput)
+            addView(TextView(this@MainActivity).apply {
+                text = "${Wave3.wordCount(briefText)} word(s) · " +
+                    "stored on this device only, included in backup " +
+                    "export — never paste passwords."
+                textSize = fs(13f)
+                setPadding(0, 16, 0, 0)
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Save as titled brief")
+            .setView(box)
+            .setPositiveButton("Save brief") { _, _ ->
+                val saved = ProfileStore.addSavedBrief(
+                    this, titleInput.text.toString(), briefText
+                )
+                Toast.makeText(
+                    this,
+                    if (saved != null) {
+                        "★ Brief saved — pin it in Saved briefs to keep " +
+                            "it on top"
+                    } else {
+                        "Vault is full (${ProfileStore.MAX_SAVED_BRIEFS} " +
+                            "briefs) — delete one first"
+                    },
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    /**
+     * Saved briefs list (Wave3): pinned first in every sort
+     * (newest/oldest/title/largest), multi-word search, open into the
+     * vault editor, copy, pin, duplicate, delete.
+     */
+    private fun showSavedBriefs(brief: EditText) {
+        var query = ""
+        var mode = ProfileStore.vaultSortMode(this)
+        val listContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        lateinit var rebuild: () -> Unit
+        rebuild = {
+            listContainer.removeAllViews()
+            val all = ProfileStore.savedBriefs(this)
+            val shown = ProfileStore.sortedSavedBriefs(
+                all.filter {
+                    Wave3.searchMatches(
+                        it.title + " " + it.brief, query
+                    )
+                },
+                mode
+            )
+            listContainer.addView(TextView(this).apply {
+                text = "${shown.size} of ${all.size} saved brief(s) " +
+                    "shown. ★ pinned briefs stay on top in every sort."
+                textSize = fs(13f)
+                setPadding(0, 12, 0, 4)
+                contentDescription = text.toString()
+            })
+            if (shown.isEmpty()) {
+                listContainer.addView(TextView(this).apply {
+                    textSize = fs(15f)
+                    setPadding(0, 16, 0, 16)
+                    text = if (all.isEmpty()) {
+                        "No saved briefs yet.\nMake a transfer brief, " +
+                            "then tap “Save as titled brief” — it stays " +
+                            "on this device only."
+                    } else {
+                        "No briefs match “${query.trim()}”. " +
+                            "Every word must match — try fewer words."
+                    }
+                    contentDescription = text.toString()
+                })
+            }
+            val format = java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm", java.util.Locale.US
+            )
+            shown.forEach { item ->
+                val meta = (if (item.pinned) "★ pinned · " else "") +
+                    (if (item.at > 0L) {
+                        format.format(java.util.Date(item.at))
+                    } else {
+                        "earlier"
+                    }) +
+                    " · ${Wave3.wordCount(item.brief)} word(s) · " +
+                    "${item.brief.length} chars"
+                listContainer.addView(TextView(this).apply {
+                    text = "${if (item.pinned) "★ " else ""}" +
+                        "${item.title}\n$meta\n" +
+                        Wave3.searchSnippet(item.brief, query, 55)
+                    textSize = fs(15f)
+                    setPadding(0, 20, 0, 8)
+                    contentDescription =
+                        "Saved brief ${item.title}. $meta"
+                    ViewCompat.setAccessibilityHeading(this, true)
+                })
+                val actions = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                }
+                fun actionButton(
+                    label: String, description: String,
+                    action: () -> Unit
+                ) {
+                    actions.addView(Button(this).apply {
+                        matteButton(
+                            primary = label == "Open", accent = accent()
+                        )
+                        text = label
+                        textSize = fs(13f)
+                        isSingleLine = true
+                        contentDescription = description
+                        layoutParams = LinearLayout.LayoutParams(
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                        ).apply { rightMargin = dp(6) }
+                        setOnClickListener { action() }
+                    })
+                }
+                actionButton("Open", "Open brief ${item.title} in the vault") {
+                    brief.setText(item.brief)
+                    Toast.makeText(
+                        this,
+                        "Brief loaded in the Vault — review, then copy",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                actionButton("Copy", "Copy brief ${item.title}") {
+                    val clipboard = getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as ClipboardManager
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText(item.title, item.brief)
+                    )
+                    Toast.makeText(
+                        this,
+                        "Brief copied. Tap ☰, switch profile, and paste.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+                actionButton(
+                    if (item.pinned) "★ Pinned" else "☆ Pin",
+                    "${if (item.pinned) "Unpin" else "Pin"} brief " +
+                        item.title
+                ) {
+                    ProfileStore.setSavedBriefPinned(
+                        this, item.id, !item.pinned
+                    )
+                    rebuild()
+                }
+                actionButton(
+                    "Duplicate", "Duplicate brief ${item.title}"
+                ) {
+                    val ok = ProfileStore.duplicateSavedBrief(
+                        this, item.id
+                    )
+                    Toast.makeText(
+                        this,
+                        if (ok) {
+                            "Brief duplicated"
+                        } else {
+                            "Vault is full — delete a brief first"
+                        },
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    rebuild()
+                }
+                actionButton("Delete", "Delete brief ${item.title}") {
+                    AlertDialog.Builder(this)
+                        .setTitle("Delete brief?")
+                        .setMessage(
+                            "Delete “${item.title}” from this device?"
+                        )
+                        .setPositiveButton("Delete") { _, _ ->
+                            ProfileStore.deleteSavedBrief(this, item.id)
+                            rebuild()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+                listContainer.addView(actions)
+            }
+        }
+        val sortNames = arrayOf(
+            "Newest first", "Oldest first", "Title A–Z", "Largest first"
+        )
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 0)
+            addView(EditText(this@MainActivity).apply {
+                hint = "Search saved briefs…"
+                contentDescription = "Search saved vault briefs"
+                isSingleLine = true
+                minHeight = dp(48)
+                textSize = fs(16f)
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(
+                        s: CharSequence?, start: Int, count: Int,
+                        after: Int
+                    ) {}
+                    override fun onTextChanged(
+                        s: CharSequence?, start: Int, before: Int,
+                        count: Int
+                    ) {}
+                    override fun afterTextChanged(s: Editable?) {
+                        query = s?.toString().orEmpty()
+                        rebuild()
+                    }
+                })
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Sort briefs"
+                setPadding(0, 16, 0, 0)
+            })
+            addView(Spinner(this@MainActivity).apply {
+                contentDescription = "Sort saved briefs"
+                minHeight = dp(48)
+                adapter = ArrayAdapter(
+                    this@MainActivity,
+                    android.R.layout.simple_spinner_dropdown_item,
+                    sortNames
+                )
+                setSelection(
+                    ProfileStore.vaultSortModes.indexOf(mode)
+                        .coerceAtLeast(0)
+                )
+                onItemSelectedListener =
+                    object : AdapterView.OnItemSelectedListener {
+                        override fun onItemSelected(
+                            parent: AdapterView<*>?, v: View?,
+                            pos: Int, id: Long
+                        ) {
+                            mode = ProfileStore.vaultSortModes[pos]
+                            ProfileStore.setVaultSortMode(
+                                this@MainActivity, mode
+                            )
+                            rebuild()
+                        }
+                        override fun onNothingSelected(
+                            parent: AdapterView<*>?
+                        ) {}
+                    }
+            })
+            addView(listContainer)
+        }
+        rebuild()
+        AlertDialog.Builder(this)
+            .setTitle("Saved briefs (this device only)")
+            .setView(ScrollView(this).apply { addView(container) })
             .setNegativeButton("Close", null)
             .show()
     }
@@ -1695,13 +2321,79 @@ class MainActivity : AppCompatActivity() {
 
 
     // ---- prompt library + snippets (local CRUD, copy to clipboard) ----
-    private fun copyPrompt(prompt: PromptStore.Prompt) {
+    /**
+     * Copy a prompt, asking for each {{variable}} first (Wave3).
+     * Last-used values are remembered on this device only, and
+     * secret-looking answers are used for this copy but never stored.
+     * Cancelling any variable cancels the whole copy.
+     */
+    private fun copyPrompt(
+        prompt: PromptStore.Prompt,
+        onDone: (() -> Unit)? = null
+    ) {
+        val variables = Wave3.promptVariables(prompt.body)
+        if (variables.isEmpty()) {
+            finishCopyPrompt(prompt, prompt.body)
+            onDone?.invoke()
+            return
+        }
+        val memory = PromptStore.varMemory(this).toMutableMap()
+        val values = mutableMapOf<String, String>()
+        fun fillNext(index: Int) {
+            if (index >= variables.size) {
+                PromptStore.saveVarMemory(this, memory)
+                finishCopyPrompt(
+                    prompt, Wave3.fillVariables(prompt.body, values)
+                )
+                onDone?.invoke()
+                return
+            }
+            val name = variables[index]
+            val input = EditText(this).apply {
+                hint = name
+                contentDescription = "Fill in $name for ${prompt.title}"
+                isSingleLine = true
+                minHeight = dp(48)
+                textSize = fs(16f)
+                memory[name]?.let {
+                    setText(it)
+                    setSelection(it.length)
+                }
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Fill in {{$name}}")
+                .setMessage(
+                    "For “${prompt.title}” (${index + 1} of " +
+                        "${variables.size}). Remembered on this device " +
+                        "only — never enter a password or key here."
+                )
+                .setView(input)
+                .setPositiveButton("Next") { _, _ ->
+                    val answer = input.text.toString()
+                    values[name] = answer
+                    if (answer.isNotEmpty() &&
+                        !Wave3.looksSecret(answer)
+                    ) {
+                        memory[name] = answer.take(200)
+                    }
+                    fillNext(index + 1)
+                }
+                .setNegativeButton("Cancel copy") { _, _ ->
+                    Toast.makeText(
+                        this, "Copy cancelled", Toast.LENGTH_SHORT
+                    ).show()
+                }
+                .show()
+        }
+        fillNext(0)
+    }
+
+    private fun finishCopyPrompt(prompt: PromptStore.Prompt, text: String) {
         val clipboard =
             getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(
-            ClipData.newPlainText(prompt.title, prompt.body)
-        )
+        clipboard.setPrimaryClip(ClipData.newPlainText(prompt.title, text))
         PromptStore.recordUse(this, prompt.id)
+        ProfileStore.checklistFlag(this, "prompt")
         Toast.makeText(
             this,
             "Prompt copied. Tap ☰, switch profile, and paste.",
@@ -1711,37 +2403,69 @@ class MainActivity : AppCompatActivity() {
 
     private fun showPromptLibrary() {
         var query = ""
+        var sortMode = PromptStore.sortMode(this)
+        var favoritesOnly = false
         val listContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
         lateinit var rebuild: () -> Unit
         rebuild = {
             listContainer.removeAllViews()
-            val prompts = PromptStore.search(PromptStore.load(this), query)
+            val searched = PromptStore.search(
+                PromptStore.load(this), query
+            )
+            // Searching ranks by relevance; browsing uses the chosen
+            // sort (favorites first in every mode).
+            val filtered = if (favoritesOnly) {
+                searched.filter { it.favorite }
+            } else {
+                searched
+            }
+            val prompts = if (query.isBlank()) {
+                PromptStore.sorted(filtered, sortMode)
+            } else {
+                filtered // relevance order from ranked search
+            }
             if (prompts.isEmpty()) {
                 listContainer.addView(TextView(this).apply {
                     textSize = fs(15f)
                     setPadding(0, 16, 0, 16)
-                    text = if (query.isBlank()) {
-                        "No prompts yet.\n\nSave reusable prompts and snippets " +
-                            "here — e.g. a study prompt, a coding brief, a " +
-                            "writing template — then copy one and paste it " +
-                            "into any profile. Stored locally only. " +
-                            "Never save a password as a prompt."
-                    } else {
-                        "No prompts match “${query.trim()}”."
+                    text = when {
+                        favoritesOnly && query.isBlank() ->
+                            "No favorite prompts yet.\nTap ☆ on a " +
+                                "prompt to star it — favorites stay on " +
+                                "top in every sort."
+                        query.isBlank() ->
+                            "No prompts yet.\n\nSave reusable prompts " +
+                                "and snippets here — e.g. a study prompt, " +
+                                "a coding brief, a writing template — " +
+                                "then copy one and paste it into any " +
+                                "profile. Use {{variable}} placeholders " +
+                                "and Copy will ask you to fill each one. " +
+                                "Stored locally only. Never save a " +
+                                "password as a prompt."
+                        else ->
+                            "No prompts match “${query.trim()}”. " +
+                                "Every word must match — try fewer words."
                     }
                     contentDescription = text.toString()
                 })
             }
             prompts.forEach { prompt ->
                 val meta = buildString {
+                    if (prompt.favorite) append("★ favorite · ")
                     if (prompt.pinned) append("📌 pinned · ")
                     prompt.tagList().forEach { append("#$it · ") }
                     append("used ${prompt.useCount}×")
+                    val variables = Wave3.promptVariables(prompt.body)
+                    if (variables.isNotEmpty()) {
+                        append(" · variables: ")
+                        append(variables.joinToString(" ") { "{{$it}}" })
+                    }
                 }
                 listContainer.addView(TextView(this).apply {
-                    text = "${prompt.title}\n$meta\n${prompt.preview()}"
+                    text = "${if (prompt.favorite) "★ " else ""}" +
+                        "${prompt.title}\n$meta\n${prompt.preview()}"
                     textSize = fs(15f)
                     setPadding(0, 20, 0, 8)
                     contentDescription =
@@ -1766,7 +2490,19 @@ class MainActivity : AppCompatActivity() {
                     })
                 }
                 actionButton("Copy", "Copy prompt ${prompt.title}") {
-                    copyPrompt(prompt)
+                    copyPrompt(prompt) { rebuild() }
+                }
+                actionButton(
+                    if (prompt.favorite) "★" else "☆",
+                    "${if (prompt.favorite) {
+                        "Remove favorite"
+                    } else {
+                        "Add favorite"
+                    }} prompt ${prompt.title}"
+                ) {
+                    PromptStore.setFavorite(
+                        this, prompt.id, !prompt.favorite
+                    )
                     rebuild()
                 }
                 actionButton(
@@ -1774,6 +2510,21 @@ class MainActivity : AppCompatActivity() {
                     "${if (prompt.pinned) "Unpin" else "Pin"} prompt ${prompt.title}"
                 ) {
                     PromptStore.setPinned(this, prompt.id, !prompt.pinned)
+                    rebuild()
+                }
+                actionButton(
+                    "Duplicate", "Duplicate prompt ${prompt.title}"
+                ) {
+                    val ok = PromptStore.duplicate(this, prompt.id)
+                    Toast.makeText(
+                        this,
+                        if (ok) {
+                            "Prompt duplicated"
+                        } else {
+                            "Prompt library is full — delete one first"
+                        },
+                        Toast.LENGTH_SHORT
+                    ).show()
                     rebuild()
                 }
                 actionButton("Edit", "Edit prompt ${prompt.title}") {
@@ -1817,11 +2568,72 @@ class MainActivity : AppCompatActivity() {
             setPadding(48, 24, 48, 0)
             addView(TextView(this@MainActivity).apply {
                 text = "Reusable prompts/snippets, local only. Copy one, " +
-                    "switch with ☰, paste into any account. Included in " +
+                    "switch with ☰, paste into any account. " +
+                    "{{variable}} values are remembered on this device " +
+                    "only (never secret-looking ones). Included in " +
                     "backup export — never save passwords here."
                 textSize = fs(14f)
             })
             addView(searchInput)
+            addView(TextView(this@MainActivity).apply {
+                text = "Sort library (★ favorites stay on top)"
+                setPadding(0, 16, 0, 0)
+            })
+            addView(Spinner(this@MainActivity).apply {
+                contentDescription = "Sort prompt library"
+                minHeight = dp(48)
+                adapter = ArrayAdapter(
+                    this@MainActivity,
+                    android.R.layout.simple_spinner_dropdown_item,
+                    arrayOf(
+                        "Recently used", "Most copied",
+                        "Newest first", "Title A–Z"
+                    )
+                )
+                setSelection(
+                    PromptStore.sortModes.indexOf(sortMode)
+                        .coerceAtLeast(0)
+                )
+                onItemSelectedListener =
+                    object : AdapterView.OnItemSelectedListener {
+                        override fun onItemSelected(
+                            parent: AdapterView<*>?, v: View?,
+                            pos: Int, id: Long
+                        ) {
+                            sortMode = PromptStore.sortModes[pos]
+                            PromptStore.setSortMode(
+                                this@MainActivity, sortMode
+                            )
+                            rebuild()
+                        }
+                        override fun onNothingSelected(
+                            parent: AdapterView<*>?
+                        ) {}
+                    }
+            })
+            addView(Button(this@MainActivity).apply {
+                matteButton()
+                text = "☆ Favorites only"
+                textSize = fs(15f)
+                contentDescription =
+                    "Show favorite prompts only. Tap again to show all."
+                setOnClickListener {
+                    favoritesOnly = !favoritesOnly
+                    text = if (favoritesOnly) {
+                        "★ Favorites only (on)"
+                    } else {
+                        "☆ Favorites only"
+                    }
+                    contentDescription = if (favoritesOnly) {
+                        "Showing favorite prompts only. " +
+                            "Tap to show all prompts."
+                    } else {
+                        "Show favorite prompts only. " +
+                            "Tap again to show all."
+                    }
+                    rebuild()
+                }
+            })
             addView(Button(this@MainActivity).apply {
                 matteButton(primary = true, accent = accent())
                 text = "+ Add prompt"
@@ -1887,6 +2699,12 @@ class MainActivity : AppCompatActivity() {
             isChecked = existing?.pinned ?: false
             minHeight = dp(48)
         }
+        val favoriteBox = CheckBox(this).apply {
+            text = "★ Favorite (stays on top in every sort)"
+            contentDescription = "Favorite prompt"
+            isChecked = existing?.favorite ?: false
+            minHeight = dp(48)
+        }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 0)
@@ -1897,6 +2715,7 @@ class MainActivity : AppCompatActivity() {
             })
             addView(bodyInput)
             addView(tagsLabel); addView(tagsInput)
+            addView(favoriteBox)
             addView(pinnedBox)
         }
         AlertDialog.Builder(this)
@@ -1916,7 +2735,8 @@ class MainActivity : AppCompatActivity() {
                     titleInput.text.toString(),
                     body,
                     tagsInput.text.toString(),
-                    pinnedBox.isChecked
+                    pinnedBox.isChecked,
+                    favoriteBox.isChecked
                 )
                 if (saved == null) {
                     Toast.makeText(
@@ -1925,6 +2745,7 @@ class MainActivity : AppCompatActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                 } else {
+                    ProfileStore.checklistFlag(this, "prompt")
                     Toast.makeText(this, "Prompt saved locally", Toast.LENGTH_SHORT)
                         .show()
                     onSaved()
@@ -2027,6 +2848,29 @@ class MainActivity : AppCompatActivity() {
                 "★ Favorites: ${profiles.count { it.favorite }} · " +
                 "Notes: ${profiles.count { it.note.isNotBlank() }}")
             appendLine("Total opens: ${profiles.sumOf { it.openCount }}")
+            // Wave3 insights from per-day counts (recorded from this
+            // version on; older days are absent, never guessed).
+            val perDay = ProfileStore.perDayStats(this@MainActivity)
+            val insights = Wave3.statsInsights(
+                perDay, ProfileStore.last14DayKeys()
+            )
+            appendLine(
+                "Opens today: " +
+                    "${perDay[ProfileStore.todayKey()]?.opens ?: 0} · " +
+                    "last 7 days: ${insights.last7} " +
+                    "(previous 7: ${insights.prev7}, " +
+                    "${if (insights.deltaPct >= 0) "+" else ""}" +
+                    "${insights.deltaPct}%)"
+            )
+            appendLine(
+                "Best day: " +
+                    (insights.bestDayKey?.let {
+                        "$it (${insights.bestDayOpens} opens)"
+                    } ?: "no daily counts yet — open a profile first") +
+                    " · avg ${insights.avgPerActiveDay}/active day · " +
+                    "switch rate ${insights.switchRate}% " +
+                    "(${insights.totalSwitches} switches)"
+            )
             appendLine(
                 "🔥 Usage streak: ${ProfileStore.currentStreak(this@MainActivity)} " +
                     "day(s) current · " +
@@ -2058,9 +2902,13 @@ class MainActivity : AppCompatActivity() {
                 "(stale session / 30+ days unopened)")
             appendLine()
             appendLine("Prompt library: ${prompts.size} prompt(s), " +
+                "${prompts.count { it.favorite }} favorite, " +
                 "${prompts.count { it.pinned }} pinned, " +
                 "copied ${prompts.sumOf { it.useCount }} time(s)")
-            appendLine("Context Vault: $vaultChars character(s) saved")
+            val briefs = ProfileStore.savedBriefs(this@MainActivity)
+            appendLine("Context Vault: $vaultChars character(s) saved · " +
+                "${briefs.size} saved brief(s), " +
+                "${briefs.count { it.pinned }} pinned")
             appendLine()
             appendLine("Display: font " +
                 ProfileStore.fontScaleNames[ProfileStore.fontScaleIndex(this@MainActivity)] +
@@ -2086,14 +2934,66 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Stats & health")
             .setView(ScrollView(this).apply { addView(body) })
             .setPositiveButton("Profile health") { _, _ -> showHealth() }
+            .setNeutralButton("Export stats CSV") { _, _ ->
+                exportStatsCsvToFile()
+            }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    /** Counts-only stats CSV (date,opens,switches) via system picker. */
+    @Suppress("DEPRECATION")
+    private fun exportStatsCsvToFile() {
+        if (ProfileStore.perDayStats(this).isEmpty()) {
+            Toast.makeText(
+                this,
+                "No daily counts yet — open a profile first",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/csv"
+            putExtra(Intent.EXTRA_TITLE, "multi-ai-switcher-stats.csv")
+        }
+        try {
+            startActivityForResult(intent, REQUEST_STATS_CSV)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this, "No file app available for export",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun writeStatsCsv(uri: Uri) {
+        try {
+            val stream = contentResolver.openOutputStream(uri, "wt")
+                ?: throw IllegalStateException("Cannot open file")
+            stream.use {
+                it.write(
+                    Wave3.statsCsv(ProfileStore.perDayStats(this))
+                        .toByteArray(Charsets.UTF_8)
+                )
+            }
+            Toast.makeText(
+                this,
+                "Stats CSV exported (dates and counts only)",
+                Toast.LENGTH_LONG
+            ).show()
+        } catch (e: Exception) {
+            Toast.makeText(
+                this, "Export failed: ${e.message}", Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     /** Share the saved vault as Markdown (warn first: raw note included). */
     private fun confirmShareVaultMarkdown() {
         val hasVault = ProfileStore.vaultNote(this).isNotBlank() ||
-            ProfileStore.vaultBrief(this).isNotBlank()
+            ProfileStore.vaultBrief(this).isNotBlank() ||
+            ProfileStore.savedBriefs(this).isNotEmpty()
         if (!hasVault) {
             Toast.makeText(
                 this,
@@ -2105,10 +3005,11 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle("Share vault as Markdown?")
             .setMessage(
-                "The Markdown file contains your saved transfer brief and " +
-                    "saved note exactly as written. Anyone you share it " +
-                    "with can read both. It contains no passwords, PIN, " +
-                    "cookies or logins from this app."
+                "The Markdown file contains your saved transfer brief, " +
+                    "saved note and saved briefs exactly as written. " +
+                    "Anyone you share it with can read them. It " +
+                    "contains no passwords, PIN, cookies or logins " +
+                    "from this app."
             )
             .setPositiveButton("Share Markdown") { _, _ ->
                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -2246,7 +3147,8 @@ class MainActivity : AppCompatActivity() {
     // ---- backup export / import via system file picker + share sheet ----
     private fun confirmExport(share: Boolean) {
         val hasVault = ProfileStore.vaultNote(this).isNotBlank() ||
-            ProfileStore.vaultBrief(this).isNotBlank()
+            ProfileStore.vaultBrief(this).isNotBlank() ||
+            ProfileStore.savedBriefs(this).isNotEmpty()
         val promptCount = PromptStore.load(this).size
         AlertDialog.Builder(this)
             .setTitle(if (share) "Share backup?" else "Export backup?")
@@ -2293,6 +3195,7 @@ class MainActivity : AppCompatActivity() {
         }
         try {
             startActivity(Intent.createChooser(intent, "Share backup (no passwords inside)"))
+            ProfileStore.checklistFlag(this, "backup")
         } catch (e: Exception) {
             Toast.makeText(this, "No app available to share with", Toast.LENGTH_LONG).show()
         }
@@ -2325,6 +3228,7 @@ class MainActivity : AppCompatActivity() {
             REQUEST_IMPORT -> readBackup(uri)
             REQUEST_PACK_EXPORT -> writePromptPack(uri)
             REQUEST_PACK_IMPORT -> readPromptPack(uri)
+            REQUEST_STATS_CSV -> writeStatsCsv(uri)
         }
     }
 
@@ -2335,6 +3239,7 @@ class MainActivity : AppCompatActivity() {
             stream.use {
                 it.write(ProfileStore.exportJson(this).toByteArray(Charsets.UTF_8))
             }
+            ProfileStore.checklistFlag(this, "backup")
             Toast.makeText(this, "Backup exported (no passwords inside)", Toast.LENGTH_LONG)
                 .show()
         } catch (e: Exception) {
@@ -2379,6 +3284,12 @@ class MainActivity : AppCompatActivity() {
                     (if (preview.prompts > 0) {
                         " and ${preview.prompts} prompt(s) (replacing the " +
                             "current prompt library)"
+                    } else {
+                        ""
+                    }) +
+                    (if (preview.briefs > 0) {
+                        " and ${preview.briefs} saved brief(s) " +
+                            "(replacing the current saved briefs)"
                     } else {
                         ""
                     }) +
@@ -2507,7 +3418,7 @@ class MainActivity : AppCompatActivity() {
             })
             addView(TextView(this@MainActivity).apply {
                 // Read from the installed package so it can never drift
-                // from versionName in build.gradle (1.3.0).
+                // from versionName in build.gradle (1.4.0).
                 val versionName = try {
                     packageManager.getPackageInfo(packageName, 0)
                         .versionName ?: "unknown"
@@ -2602,8 +3513,10 @@ class MainActivity : AppCompatActivity() {
             addView(dataSaverBox)
             addView(TextView(this@MainActivity).apply {
                 text = "Backup (profiles incl. notes/favorites/pinned/" +
-                    "streaks, groups/tags, settings, saved vault + history, " +
-                    "prompts — never passwords, PIN, cookies or logins)"
+                    "streaks, groups/tags, settings, saved vault + history " +
+                    "+ saved briefs, prompts, daily open counts — never " +
+                    "passwords, PIN, cookies or logins; recent searches " +
+                    "and remembered prompt variables stay on this device)"
                 setPadding(0, 24, 0, 8)
                 ViewCompat.setAccessibilityHeading(this, true)
             })
@@ -2627,8 +3540,13 @@ class MainActivity : AppCompatActivity() {
                 "Stats & health", "Open local stats and profile health"
             ) { showStats() })
             addView(settingsButton(
-                "Replay welcome guide", "Replay the welcome guide"
-            ) { showOnboarding(0) })
+                "Replay welcome guide",
+                "Replay the welcome guide and show the getting " +
+                    "started checklist again"
+            ) {
+                ProfileStore.setChecklistDismissed(this, false)
+                showOnboarding(0)
+            })
         }
         dialog = AlertDialog.Builder(this)
             .setTitle("PIN & settings")
@@ -2818,6 +3736,7 @@ class MainActivity : AppCompatActivity() {
         private const val REQUEST_IMPORT = 4102
         private const val REQUEST_PACK_EXPORT = 4103
         private const val REQUEST_PACK_IMPORT = 4104
+        private const val REQUEST_STATS_CSV = 4105
         private const val MAX_BACKUP_BYTES = 512 * 1024
         private const val MAX_PACK_BYTES = 2 * 1024 * 1024
     }

@@ -1,7 +1,7 @@
 # Screenshots — needed shots
 
 No screenshots live here yet, and none should be faked: every image in this
-folder must be a real capture of the real **1.3.0** app, taken on the
+folder must be a real capture of the real **1.4.0** app, taken on the
 platform named (note the version in the commit/PR description; builds are
 unsigned and CI/device verification is pending, so a shot also proves that
 platform's build actually ran). Until then the README and release notes
@@ -37,7 +37,7 @@ the build does not have.
 | `web-prompt-library.png` | Web | Prompt & snippet library with 3–4 demo prompts, tags visible |
 | `web-prompt-packs.png` | Web | Prompt packs export/import section |
 | `web-macros.png` | Web | Keyboard macros settings with one custom macro |
-| `desktop-bangla.png` | Electron | Same home screen after the বাংলা toggle (main labels in Bangla, profile names unchanged; web UI is English-only in 1.3.0) |
+| `desktop-bangla.png` | Electron | Same home screen after the বাংলা toggle (main labels in Bangla, profile names unchanged; web UI is English-only in 1.4.0) |
 | `web-stats-streak.png` | Web | Stats section with day streak and opens (demo numbers) |
 | `web-mobile.png` | Web (phone) | Home + drawer on a narrow viewport, no clipped controls |
 | `desktop-home.png` | Electron | Desktop shell, drawer open, demo profiles |

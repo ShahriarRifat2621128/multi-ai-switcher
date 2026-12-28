@@ -147,7 +147,7 @@ test('settings: custom accent, font scale, compact, reminder validated', () => {
   const s = cleanSettings({
     accent: 'custom', customAccent: '#A1B2C3', fontScale: 110, compact: true,
     sessionReminderDays: 60, minimizeToTray: true, checkUpdatesOnLaunch: false,
-    dismissedUpdateVersion: 'v1.3.0',
+    dismissedUpdateVersion: 'v1.3.1',
   });
   assert.equal(s.accent, 'custom');
   assert.equal(s.customAccent, '#a1b2c3');
@@ -156,7 +156,7 @@ test('settings: custom accent, font scale, compact, reminder validated', () => {
   assert.equal(s.sessionReminderDays, 60);
   assert.equal(s.minimizeToTray, true);
   assert.equal(s.checkUpdatesOnLaunch, false);
-  assert.equal(s.dismissedUpdateVersion, '1.3.0');
+  assert.equal(s.dismissedUpdateVersion, '1.3.1');
   // Bad values fall back; CSS injection through the accent is impossible.
   const bad = cleanSettings({
     customAccent: 'red; } body { display:none', fontScale: 999,
@@ -324,11 +324,11 @@ test('update check: version compare and release evaluation (no install)', () => 
   assert.equal(compareVersions('1.2.0-beta.1', '1.2.0'), -1);
   assert.equal(compareVersions('garbage', '1.0.0'), null);
   const newer = evaluateRelease(
-    { tag_name: 'v1.3.0', name: 'Release 1.3', published_at: '2027-01-01T00:00:00Z',
-      html_url: 'https://github.com/ShahriarRifat2621128/multi-ai-switcher/releases/tag/v1.3.0' },
+    { tag_name: 'v1.3.1', name: 'Release 1.3', published_at: '2027-01-01T00:00:00Z',
+      html_url: 'https://github.com/ShahriarRifat2621128/multi-ai-switcher/releases/tag/v1.3.1' },
     '1.2.0', 200);
   assert.equal(newer.status, 'update-available');
-  assert.equal(newer.latestVersion, '1.3.0');
+  assert.equal(newer.latestVersion, '1.3.1');
   assert.match(newer.message, /Nothing was downloaded/);
   const same = evaluateRelease({ tag_name: 'v1.2.0', html_url: UPDATE_RELEASES_URL }, '1.2.0', 200);
   assert.equal(same.status, 'up-to-date');
@@ -594,13 +594,13 @@ test('LRU eviction pick: lazy cap preserved, active never evicted', () => {
 });
 
 
-test('version is unified at 1.3.0 (Electron package = Android versionName)', () => {
+test('version is unified at 1.4.0 (Electron package = Android versionName)', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.4.0');
   const gradle = fs.readFileSync(path.join(
     __dirname, '..', '..', 'android', 'app', 'build.gradle'), 'utf8');
-  assert.match(gradle, /versionName '1\.3\.0'/);
-  assert.match(gradle, /versionCode 4/);
+  assert.match(gradle, /versionName '1\.4\.0'/);
+  assert.match(gradle, /versionCode 6/);
 });
 
 test('vault history: old briefs migrate, edits append, cap + dedupe hold', () => {

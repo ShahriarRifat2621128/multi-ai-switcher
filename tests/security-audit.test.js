@@ -30,9 +30,15 @@ test('allowlist (Electron): official + IdP hosts and subdomains pass', () => {
     ['Muse', 'https://www.muse.ai/'],
     ['Muse', 'https://accounts.meta.com/login'],
     ['Muse', 'https://accounts.google.com/signin'],
+    ['Muse', 'https://m.facebook.com/login'],
+    ['Muse', 'https://facebook.com/login'],
+    ['Muse', 'https://www.instagram.com/accounts/login/'],
+    ['Muse', 'https://accounts.meta.com/login'],
     ['ChatGPT', 'https://chatgpt.com/'],
     ['ChatGPT', 'https://auth.openai.com/authorize'],
     ['ChatGPT', 'https://login.microsoftonline.com/'],
+    ['ChatGPT', 'https://login.live.com/'],
+    ['ChatGPT', 'https://auth0.openai.com/authorize'],
     ['Claude', 'https://claude.ai/new'],
     ['Claude', 'https://appleid.apple.com/auth'],
     ['Gemini', 'https://gemini.google.com/app'],
@@ -58,6 +64,11 @@ test('allowlist (Electron): look-alikes, downgrade, creds, ports rejected', () =
     ['Claude', 'https://chatgpt.com/'],             // per-service isolation
     ['ChatGPT', 'https://claude.ai/'],
     ['Gemini', 'https://www.google.com/'],          // only listed Google hosts
+    ['Muse', 'https://facebook.com.evil.example/'],
+    ['Muse', 'https://notfacebook.com/'],
+    ['ChatGPT', 'https://openai.com.evil.example/'],
+    ['Claude', 'https://facebook.com/'],            // IdP hosts are per-service
+    ['Gemini', 'https://login.live.com/'],
     ['constructor', 'https://muse.ai/'],           // inherited Object keys
     ['__proto__', 'https://muse.ai/'],
     ['EvilAI', 'https://muse.ai/'],
@@ -103,13 +114,13 @@ test('allowlist parity (static): Android hosts == Electron hosts, web URLs match
 
 test('allowlist enforcement (static): Android WebView + Electron navigation', () => {
   const profile = readRepo(KT + 'ProfileActivity.kt');
-  assert.match(profile, /isAllowedProfileUrl\(\s*service, uri\.toString\(\)\s*\)/);
+  assert.match(profile, /isAllowedProfileUrl\(\s*serviceName, uri\.toString\(\)\s*\)/);
   assert.match(profile, /request\.isForMainFrame/); // subframes not hijacked
   assert.ok(!profile.includes('"https", "http" -> false'),
     'Android must not load any http/https host inside a profile');
   assert.match(profile, /onPageStarted[\s\S]{0,600}isAllowedProfileUrl/,
     'redirect targets re-checked in onPageStarted');
-  assert.match(profile, /services\[service\]/,
+  assert.match(profile, /services\[serviceName\]/,
     'start URL derived from service, not a URL extra');
   assert.ok(!profile.includes('getStringExtra("url")'),
     'no URL extra is trusted');
@@ -178,7 +189,9 @@ test('secret detection parity (static): same shapes in every copy', () => {
   const copies = {
     'web detection': readRepo('index.html'),
     'electron main pack': readRepo('electron/main.js'),
-    'android prompt store': readRepo(KT + 'PromptStore.kt'),
+    // Android keeps ONE definition (Wave3.secretRegex); PromptStore
+    // aliases it, so the shapes live in Wave3.kt, not a second copy.
+    'android wave3 (prompt store aliases it)': readRepo(KT + 'Wave3.kt'),
     'android vault redact': readRepo(KT + 'MainActivity.kt'),
   };
   for (const [name, src] of Object.entries(copies)) {
@@ -312,7 +325,7 @@ test('backup exclusion (static): web/Android export allowlist-copy', () => {
 
 // ------------------------------------------------------- version consistency
 test('version consistency: docs and renderer carry no stray app version', () => {
-  const EXPECTED = '1.3.0';
+  const EXPECTED = '1.4.0';
   const files = ['README.md', 'RELEASE_NOTES.md',
     ...fs.readdirSync(path.join(ROOT, 'docs'))
       .filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f),
@@ -321,7 +334,7 @@ test('version consistency: docs and renderer carry no stray app version', () => 
   for (const file of files) {
     const text = readRepo(file);
     for (const m of text.matchAll(/\b(\d+\.\d+\.\d+)\b/g)) {
-      // 1.2.3 in VAULT_TEMPLATES is a file-name example, and 1.3.1 in
+      // 1.2.3 in VAULT_TEMPLATES is a file-name example, and 1.4.1 in
       // RELEASE_CHECKLIST is a hypothetical next patch — neither is the app.
       if (m[1] === '1.2.3') continue;
       if (text.slice(Math.max(0, m.index - 6), m.index).includes('e.g.')) continue;
@@ -376,4 +389,14 @@ test('no hardcoded secrets in shipped sources (grep scan)', () => {
   })(ROOT);
   assert.deepEqual(offenders, [],
     'secret-shaped literals in shipped sources: ' + offenders.join(', '));
+});
+
+test('release workflow: tag/version mismatch guard gates every build', () => {
+  const yml = readRepo('.github/workflows/release.yml');
+  assert.match(yml, /Verify tag matches app version/);
+  assert.match(yml, /does not match app version/);
+  assert.equal((yml.match(/needs: verify/g) || []).length, 5,
+    'all five platform builds must need the verify job');
+  assert.match(yml, /versionName '\$VERSION'/);
+  assert.match(yml, /APP_VERSION=/);
 });
