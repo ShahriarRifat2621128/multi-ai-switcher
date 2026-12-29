@@ -3544,7 +3544,7 @@ class MainActivity : AppCompatActivity() {
                 "Replay the welcome guide and show the getting " +
                     "started checklist again"
             ) {
-                ProfileStore.setChecklistDismissed(this, false)
+                ProfileStore.setChecklistDismissed(this@MainActivity, false)
                 showOnboarding(0)
             })
         }
