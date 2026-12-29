@@ -70,4 +70,4 @@
     <string name="widget_no_profiles">No profiles yet. Add a profile in the app first, then place the widget again.</string>
     <string name="language_label">App language (core screens; long help stays English)</string>
     <string name="language_desc">Choose app language: English or Bangla</string>
-</resources>
+<string name="shortcut_profiles">Profiles</string><string name="shortcut_open_profiles">Open profiles</string><string name="shortcut_vault">Context Vault</string><string name="shortcut_open_vault">Open Context Vault</string><string name="shortcut_prompts">Prompt library</string><string name="shortcut_open_prompts">Open prompt library</string></resources>

@@ -9,8 +9,8 @@
         android:shortcutId="vault"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="Context Vault"
-        android:shortcutLongLabel="Open Context Vault">
+        android:shortcutShortLabel="@string/shortcut_vault"
+        android:shortcutLongLabel="@string/shortcut_open_vault">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.shahriarrifat.multiaiswitcher"
@@ -22,8 +22,8 @@
         android:shortcutId="prompts"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
-        android:shortcutShortLabel="Prompt library"
-        android:shortcutLongLabel="Open prompt library">
+        android:shortcutShortLabel="@string/shortcut_prompts"
+        android:shortcutLongLabel="@string/shortcut_open_prompts">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.shahriarrifat.multiaiswitcher"
